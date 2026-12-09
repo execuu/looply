@@ -1,0 +1,58 @@
+name: Native packages
+on:
+  workflow_dispatch:
+  push:
+    branches: ['build/android-linux', 'feat/workspace-integration']
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  package:
+    name: Build ${{ matrix.target }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [linux, apk]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-java@v4
+        if: matrix.target == 'apk'
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.44.8'
+          channel: stable
+          cache: true
+      - name: Install Linux build dependencies
+        if: matrix.target == 'linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends clang cmake ninja-build pkg-config libgtk-3-dev libsecret-1-dev liblzma-dev libstdc++-12-dev libasound2-dev libmpv-dev llvm lld
+      - run: python -m pip install flet==0.86.5 flet-cli==0.86.5
+      - name: Build native application
+        run: flet build ${{ matrix.target }} --yes --no-rich-output
+      - name: Prepare Linux bundle
+        if: matrix.target == 'linux'
+        run: |
+          mkdir -p dist
+          tar -C build/linux -czf dist/looply-linux-x64.tar.gz .
+      - name: Prepare APK
+        if: matrix.target == 'apk'
+        run: |
+          mkdir -p dist
+          cp build/apk/*.apk dist/looply-android.apk
+      - name: Checksum
+        working-directory: dist
+        run: sha256sum looply-* > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: looply-${{ matrix.target }}
+          path: dist/
+          if-no-files-found: error
