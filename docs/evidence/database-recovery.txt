@@ -1,3 +1,4 @@
+Published preview, 9 December 2026
 Supabase business schema restored into a separate, empty local PostgreSQL database.
 Each entry compared by row count and SHA-256 of the ordered rows.
 
@@ -12,3 +13,22 @@ All six hosted tables have row-level security enabled and forced.
 anon has no USAGE grant on the private schema.
 authenticated has no USAGE grant on the private schema.
 service_role has no USAGE grant on the private schema.
+
+Candidate, 10 December 2026 (Philippine time)
+
+Populated recovery on two disposable PostgreSQL databases.
+Command: bash tests/run_postgres.sh --check-recovery
+looply.create_receipts  1 rows  SHA-256 c44f1ab6a60a92c0e48f249cdae79018457e3350ccdd7d348af366ab1943e68e  MATCH
+looply.incentives  1 rows  SHA-256 8f44efaff23bc22ade3a3c9fd03ef7799c12104c0eeebcd9f83d433e461068cd  MATCH
+looply.point_ledger  2 rows  SHA-256 3ca9bc1acfbc2803f94edac04fc3914f2f1889307676e52d97750a34ba79951b  MATCH
+looply.requests  1 rows  SHA-256 5608d9f521ec3d0903d23c4c5a97a4fd9565b4a26bcadf89f358336319159846  MATCH
+looply.student_profiles  1 rows  SHA-256 7b4f640e2143fe642d58a2492445c35aba6213ef788aedac70eda4ce554e2f18  MATCH
+looply.submissions  1 rows  SHA-256 8e4bccaf2a127ee5461eeed0843e01efe890b5b9583244d9e6b9aa2b741b32a2  MATCH
+looply.undo_changes  2 rows  SHA-256 e8e9c359c811b8a0c9f3836ba709d7e8aff0f58f7a2b1fa5cf3483a7ca4d34c9  MATCH
+Verified original receipt, wallet, new identity sequence, cancellation and undo on the restored copy.
+
+Command: bash tests/verify_preview_upgrade.sh
+Populated preview-0.1.0 upgrade: all original six tables retained their row counts and SHA-256 digests.
+One pre-existing student ID backfilled. Column definitions, constraints, table/sequence grants, RLS and policies match a fresh installation.
+
+Hosted grading database: Supabase recorded migration 20261209175955. A private backup preceded the upgrade. The six original ordered-data fingerprints matched after migration. The new roster and all original tables are empty pending classroom provisioning. Verified seven tables with forced RLS, three validated student foreign keys, a non-superuser runtime with no RLS bypass and no schema USAGE for anon, authenticated or service_role.

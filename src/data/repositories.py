@@ -3,7 +3,7 @@
 from contextlib import contextmanager
 from uuid import UUID, uuid4
 
-from psycopg import sql
+from psycopg import errors, sql
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
@@ -74,7 +74,22 @@ class BusinessRepository:
         if self.actor_id is None:
             raise BusinessError("A service actor is required.")
         with self.connection.transaction(), self.connection.cursor(row_factory=dict_row) as cursor:
-            yield cursor
+            try:
+                yield cursor
+            except errors.ForeignKeyViolation as exc:
+                if exc.diag.constraint_name in {
+                    "submissions_student_id_fkey", "requests_student_id_fkey", "point_ledger_student_id_fkey",
+                }:
+                    raise BusinessError("Select an enrolled recycling student.") from exc
+                raise
+
+    def enroll_student(self, student_id):
+        """Link an already-provisioned student to their recycling history, including on retry."""
+        with self._write() as cursor:
+            cursor.execute(
+                "INSERT INTO looply.student_profiles(student_id) VALUES (%s) ON CONFLICT DO NOTHING",
+                (_identity(student_id),),
+            )
 
     def get_record(self, kind, id, *, lock=False):
         """Read a target for the service's scope checks, including an archived undo target.

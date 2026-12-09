@@ -107,7 +107,7 @@ flowchart LR
 
 **Student integration point.** `src/host.py` loads `security.gateway.create_gateway()` from the host source tree. The expected calls live in [the interface](src/services/contracts.py). The gateway supplies the authorized actor, scope and transaction to [the business dispatcher](src/services/business.py). The seed script uses the real identities the team provisions. The gateway, IAS documents and personal development logs remain with the students under the combined guide.
 
-**Data and privacy.** The private project uses Supabase PostgreSQL in Seoul (`ap-northeast-2`). Its `looply` schema stores fictional submissions, offers, requests, ledger entries, undo history and create receipts. All six tables have forced RLS. The dedicated server-side `looply_app` role receives table-specific grants. The Supabase API roles lack schema usage. Final account, audit and encrypted-field storage are part of the student work. The desktop and APK only need the public host origin and optional public CA. Secrets and real student grades do not belong in the client, repository or screenshots.
+**Data and privacy.** The private project uses Supabase PostgreSQL in Seoul (`ap-northeast-2`). Its `looply` schema stores fictional submissions, offers, requests, ledger entries, undo history and create receipts. The table of enrolled recycling students links collections, requests and ledger entries to a valid student. All seven tables have forced RLS. The dedicated server-side `looply_app` role receives table-specific grants. The Supabase API roles lack schema usage. Final account, audit and encrypted-field storage are part of the student work. The desktop and APK only need the public host origin and optional public CA. Secrets and real student grades do not belong in the client, repository or screenshots.
 
 The operator keeps `LOOPLY_DATABASE_URL` in a private host environment file outside the checkout. A fake example is in [.env.example](.env.example). On this Linux host, the file is `~/.local/share/looply-host/database.env`, mode 0600. Load it in the host shell before starting the service:
 
@@ -117,7 +117,7 @@ set -a
 set +a
 ```
 
-On a **new empty database**, the administrator creates a dedicated `looply_app` login with no superuser, role creation, database creation or RLS-bypass privilege, then runs [schema.sql](src/data/schema.sql) followed by [runtime_grants.sql](src/data/runtime_grants.sql) as schema owner. The team project is already provisioned. The host logs to `$XDG_DATA_HOME/looply/host.log` (default `~/.local/share/looply/`). Native diagnostic logs are `looply.log` in the Flet application-data folder or OS user-data directory. Configuration and diagnostic messages exclude credentials and record contents. [Database recovery evidence](docs/evidence/database-recovery.txt)
+On a **new empty database**, the administrator creates a dedicated `looply_app` login with no superuser, role creation, database creation or RLS-bypass privilege, then installs [the combined schema and grants](supabase/schema.sql) as schema owner. The grading database has the registered [preview upgrade](supabase/migrations/20261209175955_register_recycling_students.sql). Run the combined schema once on an empty database. Apply the upgrade once to an installation of the six-table preview. The demo catalog fixture in [seed.sql](supabase/seed.sql) is invoked by the source seed command using a provisioned instructor ID. After the team activates a student, its trusted service calls `BusinessRepository.enroll_student` with that student’s opaque ID before accepting recycling records. The host logs to `$XDG_DATA_HOME/looply/host.log` (default `~/.local/share/looply/`). Native diagnostic logs are `looply.log` in the Flet application-data folder or OS user-data directory. Configuration and diagnostic messages exclude credentials and record contents. [Database recovery evidence](docs/evidence/database-recovery.txt)
 
 ## Verification and package builds
 
@@ -126,7 +126,9 @@ Activate the development environment. On Linux or macOS, install the PostgreSQL 
 ```sh
 ruff check .
 bash tests/run_postgres.sh -q
-bash tests/run_postgres.sh -q tests/test_business_repository.py::test_command_flow_from_checker_to_instructor
+bash tests/run_postgres.sh --check-recovery
+# Run in a clone that has the preview-0.1.0 tag.
+bash tests/verify_preview_upgrade.sh
 bandit -r src -f txt -o security/bandit_report.txt
 pip-audit -r requirements.txt
 ```

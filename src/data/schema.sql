@@ -3,9 +3,13 @@ BEGIN;
 CREATE SCHEMA looply;
 REVOKE ALL ON SCHEMA looply FROM PUBLIC;
 
+CREATE TABLE looply.student_profiles (
+    student_id text PRIMARY KEY CHECK (length(student_id) BETWEEN 1 AND 160)
+);
+
 CREATE TABLE looply.submissions (
     id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    student_id text NOT NULL CHECK (length(student_id) BETWEEN 1 AND 160),
+    student_id text NOT NULL REFERENCES looply.student_profiles(student_id) CHECK (length(student_id) BETWEEN 1 AND 160),
     recorder_id text NOT NULL CHECK (length(recorder_id) BETWEEN 1 AND 160),
     quantity integer NOT NULL CHECK (quantity BETWEEN 1 AND 10000),
     accepted integer NOT NULL DEFAULT 0 CHECK (accepted BETWEEN 0 AND quantity),
@@ -34,7 +38,7 @@ CREATE TABLE looply.incentives (
 
 CREATE TABLE looply.requests (
     id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    student_id text NOT NULL CHECK (length(student_id) BETWEEN 1 AND 160),
+    student_id text NOT NULL REFERENCES looply.student_profiles(student_id) CHECK (length(student_id) BETWEEN 1 AND 160),
     incentive_id bigint NOT NULL REFERENCES looply.incentives(id),
     instructor_id text NOT NULL,
     course text NOT NULL,
@@ -51,7 +55,7 @@ CREATE TABLE looply.requests (
 
 CREATE TABLE looply.point_ledger (
     id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    student_id text NOT NULL,
+    student_id text NOT NULL REFERENCES looply.student_profiles(student_id),
     submission_id bigint REFERENCES looply.submissions(id),
     request_id bigint REFERENCES looply.requests(id),
     source_version bigint NOT NULL,
@@ -108,4 +112,6 @@ ALTER TABLE looply.create_receipts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE looply.create_receipts FORCE ROW LEVEL SECURITY;
 REVOKE ALL ON ALL TABLES IN SCHEMA looply FROM PUBLIC;
 REVOKE ALL ON ALL SEQUENCES IN SCHEMA looply FROM PUBLIC;
+ALTER TABLE looply.student_profiles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE looply.student_profiles FORCE ROW LEVEL SECURITY;
 COMMIT;

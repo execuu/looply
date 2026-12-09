@@ -2,13 +2,13 @@
 
 import argparse
 import importlib
-import os
 import sys
 from pathlib import Path
 
 import psycopg
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from data.db import connect_database
 from data.repositories import BusinessRepository
 
 DEMO_PROFILES = (
@@ -24,14 +24,18 @@ def populate_business_rows(connection, identities):
     """Create one verified hand-in and one offering for provisioned fictional identities."""
     student = identities["leaf.student"]
     checker = BusinessRepository(connection, identities["fern.checker"])
-    instructor = BusinessRepository(connection, identities["reed.instructor"])
+    administrator = BusinessRepository(connection, identities["pine.admin"])
     # Serialize repeated runs of this source-only fixture installer.
     connection.execute("SELECT pg_advisory_xact_lock(hashtext('looply-demo-v1'))")
+    administrator.enroll_student(student)
     if not checker.list_submissions(student_id=student):
         submission = checker.create_submission(student, 20)
         checker.verify_submission(submission["id"], submission["version"], 20)
-    if not instructor.list_incentives(instructor_id=identities["reed.instructor"]):
-        instructor.create_incentive("Quiz participation credit", "Demo Computing", 10, 1, 5)
+    connection.execute("SELECT set_config('looply.demo_instructor', %s, true)",
+                       (str(identities["reed.instructor"]),))
+    seed = Path(__file__).resolve().parents[1] / "supabase" / "seed.sql"
+    connection.execute(seed.read_text(encoding="utf-8"))
+
 
 
 def main() -> int:
@@ -50,13 +54,13 @@ def main() -> int:
             raise
         print("Demo account setup is pending the team's security.demo module. No data was changed.")
         return 1
-    database_url = os.getenv("LOOPLY_DATABASE_URL")
-    if not database_url:
-        print("Set LOOPLY_DATABASE_URL in the host environment.")
+    try:
+        with connect_database() as connection:
+            identities = demo.ensure_demo_accounts(connection, DEMO_PROFILES)
+            populate_business_rows(connection, identities)
+    except (psycopg.Error, ValueError):
+        print("Demo setup failed. Check the host database settings and schema. No changes were committed.")
         return 1
-    with psycopg.connect(database_url) as connection:
-        identities = demo.ensure_demo_accounts(connection, DEMO_PROFILES)
-        populate_business_rows(connection, identities)
     print("Fictional demo setup complete. Use --list to see the usernames.")
     return 0
 

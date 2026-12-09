@@ -1,6 +1,14 @@
 name: Native packages
 
 on:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'scripts/build_host.py'
+      - 'scripts/verify_android.sh'
+      - '.github/workflows/packages.yml'
+      - 'requirements.txt'
+      - 'pyproject.toml'
   workflow_dispatch:
     inputs:
       artifact_run_id:
