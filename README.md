@@ -8,7 +8,7 @@ LOOPLY is a bottle collection and academic incentive app for the College of Comp
 
 **IAS One-Sentence Test (acceptance target).** LOOPLY lets checkers verify students’ bottles, students redeem their own EcoPoints and assigned instructors apply course incentives while preventing unauthorized decisions and tracing each important action to a person.
 
-[Integrated preview and review](https://github.com/execuu/looply/pull/7) · [Revised blueprint and phased roadmap](docs/LOOPLY_Revised_Blueprint.pdf) · [Changes](CHANGELOG.md)
+[Integrated preview and review](https://github.com/execuu/looply/pull/7) · [Team implementation roadmap](docs/planning/delivery.md) · [Revised blueprint](docs/LOOPLY_Revised_Blueprint.pdf) · [Changes](CHANGELOG.md)
 
 ## Try the preview
 
@@ -143,11 +143,11 @@ python scripts/build_host.py
 
 ## Software Engineering (CS 3110)
 
-[Official-template manuscript draft](docs/CS3110_Team2_Capstone_Manuscript_DRAFT.pdf) · [Editable Word file](docs/CS3110_Team2_Capstone_Manuscript_DRAFT.docx) · [Requirements](docs/testing/requirements.csv) · [Acceptance cases](docs/testing/test_cases.csv) · [Open review issues](https://github.com/execuu/looply/issues?q=is%3Aissue+label%3Aself-review)
+[Official-template manuscript (working candidate)](docs/CS3110_Team2_Capstone_Manuscript.pdf) · [Editable Word file](docs/CS3110_Team2_Capstone_Manuscript_DRAFT.docx) · [Requirements](docs/testing/requirements.csv) · [Acceptance cases](docs/testing/test_cases.csv) · [Open review issues](https://github.com/execuu/looply/issues?q=is%3Aissue+label%3Aself-review)
 
-The 42-page draft contains 38 requirements, five expanded use cases, a control-flow graph with three tested paths, and the current measurements. The editable Word file preserves the template styles. The PDF export uses Caladea for Cambria. No historical midterm SRS or LT5–7 files were available. The current tools are new implementations. The trace checker distinguishes proposed fit criteria from observed passes. The M2 team self-review, final UAT, release trace check and video presentation records are pending.
+The 42-page draft contains 38 requirements, five expanded use cases, a control-flow graph with three tested paths, and measured results for candidate `0766454`. Its 107 tests passed, ViewModel/service branch coverage reached 140/170 (82.4%), and six business acceptance criteria passed. The release trace lists 74 outstanding entries across the remaining 32 cases. The editable Word file preserves the template styles. The PDF export uses Caladea for Cambria. No historical midterm SRS or LT5–7 files were available. The current tools are new implementations. The trace checker distinguishes proposed fit criteria from observed passes. The strict release check still fails. The M2 team self-review, final UAT and video presentation records remain open.
 
-Generate the four required SE evidence files from an activated shell on Linux. Use a disposable PostgreSQL test database for both pytest commands. The plain-text reports in [docs/evidence](docs/evidence/) are preview measurements.
+Generate the four required SE evidence files from an activated shell on Linux. Use a disposable PostgreSQL test database for both pytest commands. The plain-text reports in [docs/evidence](docs/evidence/) describe the candidate. [Change control](docs/maintenance/change_control.md) · [Release and rollback plan](docs/release/release_plan.md)
 
 ```sh
 bash tests/run_postgres.sh -q > docs/evidence/pytest.txt
@@ -171,7 +171,7 @@ python tools/trace_check.py docs/testing/requirements.csv docs/testing/test_case
 1. Review the [integration PR](https://github.com/execuu/looply/pull/7), then branch from the agreed base. The original scaffold remains on its own PR.
 2. Complete the [student gateway](https://github.com/execuu/looply/issues/8). Review [bottle verification](https://github.com/execuu/looply/issues/11), [point reservations](https://github.com/execuu/looply/issues/12), [instructor decisions](https://github.com/execuu/looply/issues/13) and [shared state on classroom devices](https://github.com/execuu/looply/issues/14) with their proposed owners.
 3. Run [multi-role acceptance and UAT](https://github.com/execuu/looply/issues/9). Record actual decisions, results and defects.
-4. Complete the [release, archive and recording checks](https://github.com/execuu/looply/issues/10) for December 12 at 11:59 PM Philippine time. Confirm the revised cutoff in each classroom.
+4. Complete the [release, archive and recording checks](https://github.com/execuu/looply/issues/10) using the signed-in classroom dates. CS 3110 is due December 10 at 11:59 PM with a December 11 cutoff. CCCS 106 and CS 319 close December 12 at 11:59 PM Philippine time. [Classroom links and assignments](docs/planning/delivery.md)
 
 **Definition of done.** A feature meets its fit criterion, handles invalid and stale input, passes headless tests and Ruff in CI, works at phone and desktop sizes, and has genuine review from a teammate. Use Conventional Commits and feature PRs. Record each tested change and its evidence. Final tags `v1.0.0` and `ias-final` must identify the same accepted commit. GitHub branch protection on `main` requires one approving review and the green `check` CI job under the normal merge workflow.
 
