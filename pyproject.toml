@@ -38,5 +38,5 @@ line-length = 100
 # Flet 0.86.5's Flutter template fixes jni at 1.0.0. Newer generated Android
 # bindings expect the 1.1/1.2 API even when compiling a Linux executable.
 [tool.flet.flutter.pubspec.dependency_overrides]
-jni_flutter = "1.0.4"
+jni_flutter = "1.0.3"
 shared_preferences_android = "2.4.28"
