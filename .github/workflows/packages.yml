@@ -122,8 +122,30 @@ jobs:
           exit 1
           SMOKE
 
+      - name: Upload Linux acceptance evidence
+        if: always() && !cancelled() && matrix.target == 'linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: looply-linux-acceptance
+          path: evidence/
+          if-no-files-found: ignore
+
+  android-acceptance:
+    name: Install and launch the packaged APK
+    needs: package
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: looply-apk
+          path: dist/packages
+      - name: Verify downloaded APK
+        working-directory: dist/packages
+        run: sha256sum -c SHA256SUMS.txt
       - name: Configure Android emulator acceleration
-        if: matrix.target == 'apk'
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng
@@ -133,7 +155,6 @@ jobs:
           sudo udevadm trigger --name-match=kvm
           test -w /dev/kvm
       - name: Install and exercise the APK on Android
-        if: matrix.target == 'apk'
         timeout-minutes: 15
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -150,6 +171,6 @@ jobs:
         if: always() && !cancelled()
         uses: actions/upload-artifact@v4
         with:
-          name: looply-${{ matrix.target }}-acceptance
+          name: looply-apk-acceptance
           path: evidence/
           if-no-files-found: ignore
