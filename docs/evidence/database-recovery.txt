@@ -1,0 +1,14 @@
+Supabase business schema restored into a separate, empty local PostgreSQL database.
+Each entry compared by row count and SHA-256 of the ordered rows.
+
+looply.create_receipts 0 rows, matches
+looply.incentives 0 rows, matches
+looply.point_ledger 0 rows, matches
+looply.requests 0 rows, matches
+looply.submissions 0 rows, matches
+looply.undo_changes 0 rows, matches
+
+All six hosted tables have row-level security enabled and forced.
+anon has no USAGE grant on the private schema.
+authenticated has no USAGE grant on the private schema.
+service_role has no USAGE grant on the private schema.

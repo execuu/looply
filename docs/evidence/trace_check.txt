@@ -1,0 +1,3 @@
+Requirements: 38; acceptance cases: 38.
+Recorded as implemented: 0; cases recorded as passed: 0.
+Structural trace check: 0 error(s).
