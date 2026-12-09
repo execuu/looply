@@ -117,8 +117,9 @@ def test_request_workflow_and_manual_application_undo(repo):
     credit(repo, "demo-c", 6)
     item = offer(repo)
     draft = repo.create_request("demo-c", item["id"])
-    with pytest.raises(BusinessError):
-        advance(repo, draft, "approved")
+    for invalid_target in [None, "approved"]:
+        with pytest.raises(BusinessError, match="status change is unavailable"):
+            advance(repo, draft, invalid_target)
     submitted = advance(repo, draft, "submitted")
     approved = advance(repo, submitted, "approved")
     applied = advance(repo, approved, "applied")
