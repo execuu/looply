@@ -1,0 +1,298 @@
+"""Headless checks for the client, business presentation, and responsive view tree."""
+
+import asyncio
+import json
+from types import SimpleNamespace
+
+import httpx
+import pytest
+
+from services.client import ClientError, LooplyClient, clean_url
+from viewmodels.workspace import SECTIONS, Workspace, command_payload
+from views.shell import Shell
+
+
+def client(handler):
+    """Build a native client with an isolated in-process HTTP transport."""
+    return LooplyClient("https://test.example", httpx.MockTransport(handler))
+
+
+@pytest.mark.parametrize(
+    "address",
+    [
+        "http://test.example",
+        "ftp://test.example",
+        "https://user:pass@test.example",
+        "https://test.example?token=1",
+        "https://test.example/path",
+        "https://test.example:99999",
+    ],
+)
+def test_rejects_unsafe_origin(address):
+    with pytest.raises(ClientError):
+        clean_url(address)
+
+
+def test_uses_validated_https_origin():
+    assert clean_url("  https://test.example:9000/ ") == "https://test.example:9000"
+    assert clean_url(" ") == ""
+
+
+@pytest.mark.parametrize("invalid", ["", "4.5", "-1", "0000000001", "NaN"])
+def test_estimate_rejects_invalid_counts(invalid):
+    vm = Workspace(LooplyClient())
+    with pytest.raises(ClientError):
+        vm.estimate(invalid)
+    assert vm.last_estimate is None
+
+
+def test_estimate_is_local_and_does_not_credit_balance():
+    vm = Workspace(LooplyClient())
+    listeners = []
+    for view in ["overview", "collections", "incentives"]:
+        vm.subscribe(lambda view=view: listeners.append(view))
+    assert vm.estimate("25") == 25
+    assert listeners == ["overview", "collections", "incentives"]
+    assert vm.summary["EcoPoint balance"] == 0
+
+
+def test_verification_validates_count_against_submission():
+    with pytest.raises(ClientError, match="exceed"):
+        command_payload("submission.verify", {"declared_quantity": 2, "accepted": 3})
+    assert command_payload("submission.verify", {"declared_quantity": 2, "accepted": "0"}) == {
+        "accepted": 0
+    }
+
+
+def test_request_transition_rejects_status_jump():
+    with pytest.raises(ClientError, match="unavailable"):
+        command_payload("request.transition", {"current_status": "draft", "target": "applied"})
+    assert command_payload(
+        "request.transition", {"current_status": "submitted", "target": "approved"}
+    ) == {"target": "approved"}
+
+
+def test_offer_fields_trim_and_normalize():
+    result = command_payload(
+        "incentive.create",
+        {
+            "title": " Quiz review ",
+            "course": " CS ",
+            "cost": "9",
+            "stock": "0",
+            "quiz_points": "2",
+            "minimum_bottles": "0",
+        },
+    )
+    assert result == {
+        "title": "Quiz review",
+        "course": "CS",
+        "cost": 9,
+        "stock": 0,
+        "quiz_points": 2,
+        "minimum_bottles": 0,
+    }
+    with pytest.raises(ClientError, match="course"):
+        command_payload("incentive.update", {"course": "  "})
+
+
+def test_native_preference_change_clears_private_records():
+    vm = Workspace(LooplyClient("https://old.example"))
+    vm.credential = "fixture"
+    vm.snapshot = {"requests": [{"id": 1}]}
+    vm.set_preferences("Dark", "Oldest first", "Draft", "https://new.example")
+    assert (vm.client.base_url, vm.prefs["theme"], vm.signed_in, vm.snapshot) == (
+        "https://new.example",
+        "Dark",
+        False,
+        {},
+    )
+
+
+def test_web_origin_is_immutable_from_user_input():
+    vm = Workspace(LooplyClient("https://team.example"), fixed_origin=True)
+    vm.set_preferences("Dark", "Newest first", "All", "https://elsewhere.example")
+    assert vm.client.base_url == vm.prefs["server"] == "https://team.example"
+
+
+def test_search_and_status_filters_only_affect_relevant_rows():
+    vm = Workspace(LooplyClient())
+    vm.snapshot = {
+        "requests": [
+            {"id": 1, "status": "draft", "title": "Quiz"},
+            {"id": 3, "status": "submitted", "title": "Quiz"},
+        ],
+        "offers": [{"id": 10, "title": "Quiz"}, {"id": 2, "title": "Course credit"}],
+    }
+    vm.set_preferences("Light", "Oldest first", "Draft", "")
+    assert [r["id"] for r in vm.rows("requests", "QUIZ")] == [1]
+    assert [r["id"] for r in vm.rows("offers")] == [2, 10]
+    assert vm.summary["Pending requests"] == 1
+
+
+def test_service_command_refreshes_all_observers_and_exposes_undo():
+    operations = []
+
+    def handler(r):
+        operations.append((r.url.path, r.headers.get("authorization")))
+        if r.url.path == "/api/login":
+            return httpx.Response(200, json={"token": "fixture"})
+        if r.url.path == "/api/workspace":
+            return httpx.Response(200, json={"offers": [{"id": 1, "title": "Quiz"}]})
+        assert json.loads(r.content) == {"quantity": 4}
+        return httpx.Response(200, json={"id": 4, "undo_id": "change-7"})
+
+    vm = Workspace(client(handler))
+    events = []
+    vm.subscribe(lambda: events.append(vm.rows("offers")))
+
+    async def scenario():
+        await vm.login(" s ", "synthetic")
+        await vm.execute("submission.create", {"quantity": "4"})
+
+    asyncio.run(scenario())
+    assert len(events) == 2
+    assert operations == [
+        ("/api/login", None),
+        ("/api/workspace", "Bearer fixture"),
+        ("/api/commands/submission.create", "Bearer fixture"),
+        ("/api/workspace", "Bearer fixture"),
+    ]
+    assert vm.undo_operations[0]["id"] == "change-7"
+
+
+def test_bad_login_workspace_rolls_back_private_state():
+    def handler(r):
+        return (
+            httpx.Response(200, json={"token": "fiction"})
+            if r.url.path == "/api/login"
+            else httpx.Response(403)
+        )
+
+    vm = Workspace(client(handler))
+    with pytest.raises(ClientError):
+        asyncio.run(vm.login("student", "synthetic"))
+    assert not vm.signed_in
+    assert vm.snapshot == {}
+
+
+def test_logout_discards_session_even_when_host_is_unreachable():
+    def handler(r):
+        raise httpx.ConnectError("offline", request=r)
+
+    vm = Workspace(client(handler))
+    vm.credential, vm.snapshot = "test", {"student_name": "Sam"}
+    with pytest.raises(ClientError):
+        asyncio.run(vm.logout())
+    assert not vm.signed_in
+    assert vm.snapshot == {}
+
+
+@pytest.mark.parametrize("width", [360, 1280])
+def test_responsive_screen_tree_accepts_visitor_and_authorized_snapshots(width):
+    page = SimpleNamespace(
+        width=width,
+        update=lambda: None,
+        add=lambda _: None,
+        run_task=lambda _: SimpleNamespace(cancel=lambda: None),
+    )
+    vm = Workspace(LooplyClient())
+    shell = Shell(page, vm, None)
+    shell.start()
+    assert shell.wide == (width == 1280)
+    for section in SECTIONS:
+        vm.navigate(section)
+        assert shell.slots[section].content is not None
+    vm.credential = "synthetic"
+    vm.snapshot = {
+        "student_name": "Fictional Student",
+        "balance": 22,
+        "bottles": 22,
+        "offers": [{"id": 1, "title": "Quiz", "course": "CS", "cost": 5, "stock": 2, "version": 1}],
+        "requests": [{"id": 2, "incentive_id": 1, "status": "draft", "version": 1}],
+        "submissions": [{"id": 3, "quantity": 5, "accepted": 0, "status": "pending", "version": 1}],
+        "capabilities": [
+            "submission.create",
+            "submission.update",
+            "submission.verify",
+            "submission.delete",
+            "incentive.create",
+            "incentive.update",
+            "incentive.delete",
+            "request.create",
+            "request.update",
+            "request.delete",
+            "request.transition",
+            "change.undo",
+        ],
+        "undo_operations": [{"id": "fixture", "label": "Status change"}],
+    }
+    for section in SECTIONS:
+        vm.navigate(section)
+        assert shell.slots[section].content is not None
+
+
+def test_signout_discards_an_inflight_workspace_response():
+    async def scenario():
+        started, release = asyncio.Event(), asyncio.Event()
+
+        async def handler(request):
+            if request.url.path == "/api/logout":
+                return httpx.Response(204)
+            started.set()
+            await release.wait()
+            return httpx.Response(200, json={"student_name": "Previous account"})
+
+        vm = Workspace(client(handler))
+        vm.credential = "private"
+        pending = asyncio.create_task(vm.sync(quiet=True))
+        await started.wait()
+        await vm.logout()
+        release.set()
+        await pending
+        assert not vm.signed_in and not vm.snapshot
+
+    asyncio.run(scenario())
+
+
+def test_newer_workspace_response_wins_over_late_poll():
+    async def scenario():
+        started, release = asyncio.Event(), asyncio.Event()
+        calls = 0
+
+        async def handler(_):
+            nonlocal calls
+            calls += 1
+            if calls == 1:
+                started.set()
+                await release.wait()
+                return httpx.Response(200, json={"balance": 10})
+            return httpx.Response(200, json={"balance": 20})
+
+        vm = Workspace(client(handler))
+        vm.credential = "fixture"
+        old_read = asyncio.create_task(vm.sync(quiet=True))
+        await started.wait()
+        await vm.sync()
+        release.set()
+        await old_read
+        assert vm.summary["EcoPoint balance"] == 20
+
+    asyncio.run(scenario())
+
+
+def test_periodic_refresh_publishes_only_changed_authorized_records():
+    state = {"balance": 3}
+    vm = Workspace(client(lambda _: httpx.Response(200, json=state)))
+    vm.credential = "fixture"
+    balances = []
+    vm.subscribe(lambda: balances.append(vm.summary["EcoPoint balance"]))
+
+    async def scenario():
+        await vm.sync(quiet=True)
+        await vm.sync(quiet=True)
+        state["balance"] = 12
+        await vm.sync(quiet=True)
+
+    asyncio.run(scenario())
+    assert balances == [3, 12]
