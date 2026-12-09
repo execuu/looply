@@ -12,7 +12,7 @@ LOOPLY is a bottle collection and academic incentive app for the College of Comp
 
 ## Try the preview
 
-Open **Overview**, enter 12 accepted bottles in the estimator and check that the estimate is 12 EcoPoints. The estimate never credits an account. Open **Collections** and **Incentives**, then change the theme and sort order in **Settings** and reopen the app. On the native clients, Settings also stores the classroom host address and its optional public CA certificate.
+Open **Overview**, enter 12 accepted bottles in the estimator and check that the estimate is 12 EcoPoints. The estimate never credits an account. Open **Collections** and **Incentives**, then change the theme and sort order in **Settings** and reopen the app. On the native clients, Settings also stores the classroom host address and its optional public CA certificate. Guest display choices stay on the device. After sign-in, theme, order and filter use the stable opaque `account_id` returned by the workspace and are stored separately for each account and host. The client stores no session credential in preferences.
 
 The database layer supports saving, inspecting and correcting bottle hand-ins, crediting balances, managing course offers, submitting and deciding requests, manual application and persistent undo. A submission reserves the cost and stock, rejection releases them, and approval spends the reserved points once. Anonymous visitors can use the estimator. Protected screens require the team's Track A module. In its absence, health reports that accounts are unavailable and protected calls return HTTP 503. The source test below exercises the business cycle against a real disposable database.
 

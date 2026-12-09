@@ -220,7 +220,7 @@ def test_responsive_screen_tree_accepts_visitor_and_authorized_snapshots(width):
         run_task=lambda _: SimpleNamespace(cancel=lambda: None),
     )
     vm = Workspace(LooplyClient())
-    shell = Shell(page, vm, None)
+    shell = Shell(page, vm)
     shell.start()
     assert shell.wide == (width == 1280)
     for section in SECTIONS:
@@ -335,7 +335,7 @@ def test_checker_form_shows_only_eligible_students_and_sends_selected_target():
     vm = Workspace(client(handler))
     vm.credential, vm.snapshot = "fixture", workspace
     page = SimpleNamespace(width=360, update=lambda: None)
-    shell = Shell(page, vm, None)
+    shell = Shell(page, vm)
     captured = []
     shell.dialog = lambda heading, controls, submit, label: captured.extend([controls, submit])
     section = shell.records.collections()
@@ -454,7 +454,7 @@ def test_confirmed_write_with_lost_refresh_is_not_presented_for_retry():
         return httpx.Response(200, json={"id": 1, "version": 1})
 
     vm = Workspace(client(handler))
-    ui = Shell(SimpleNamespace(width=360, update=lambda: None), vm, None)
+    ui = Shell(SimpleNamespace(width=360, update=lambda: None), vm)
     command = vm.form_command("request.create")
     assert asyncio.run(ui.perform(lambda: command({"incentive_id": 1}), "Updated"))
     assert "server saved" in ui.feedback.value.lower()
@@ -491,7 +491,7 @@ def test_admin_sensitive_commands_use_server_options_and_reauthentication():
 
     vm = Workspace(client(handler))
     vm.snapshot, vm.credential = snapshot, "fixture"
-    ui = Shell(SimpleNamespace(width=1280, update=lambda: None), vm, None)
+    ui = Shell(SimpleNamespace(width=1280, update=lambda: None), vm)
 
     def dialog(heading, controls, submit, label):
         for item in controls:

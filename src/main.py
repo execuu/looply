@@ -30,8 +30,9 @@ async def start_workspace(page: ft.Page, hosted_client: LooplyClient | None = No
         client,
         fixed_origin=bool(page.web) or hosted_client is not None,
         hosted=hosted_client is not None,
+        preference_store=preferences,
     )
-    ui = Shell(page, vm, preferences)
+    ui = Shell(page, vm)
     ui.start()
     try:
         restored = {}
@@ -43,7 +44,7 @@ async def start_workspace(page: ft.Page, hosted_client: LooplyClient | None = No
             restored[key] = (
                 value if isinstance(value, str) else configured if key == "server" else default
             )
-        vm.restore_preferences(restored)
+        await vm.load_guest_settings(restored)
     except (ClientError, RuntimeError, ValueError, TimeoutError, OSError):
         logging.getLogger("looply.ui").info("Stored device settings could not be loaded.")
         try:

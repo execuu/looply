@@ -22,7 +22,7 @@ TC-020,REQ-F-020,Test,A submitted request cannot become Applied; an approved one
 TC-021,REQ-F-021,Test,A filter for Submitted omits Draft requests and other students’ private records.,Planned
 TC-022,REQ-F-022,Test,One verification updates all three subscribed views without a manual refresh.,Planned
 TC-023,REQ-F-023,Test,Restart then undo each enabled destructive or status action; reconcile records and points.,Planned
-TC-024,REQ-F-024,Test,A second launch restores all three choices without affecting another user.,Planned
+TC-024,REQ-F-024,Test,A second launch restores all three choices without affecting another user.,Component passed with two fictional workspace responses; signed-in classroom run pending
 TC-025,REQ-F-025,Test,Two students with three and five accepted bottles give eight bottles and two participants.,Planned
 TC-026,REQ-PERF-001,Test,Time 20 warm queries on the test LAN using 200 fictional records; report the distribution.,Planned
 TC-027,REQ-PERF-002,Test,"Time 20 successful writes from the desktop client on the test LAN, including confirmation.",Planned
