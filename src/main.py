@@ -12,31 +12,38 @@ from views.shell import Shell
 
 
 async def main(page: ft.Page) -> None:
-    """Restore device preferences and start the responsive recycling workspace."""
+    """Start the standalone Flet application."""
+    await start_workspace(page)
+
+
+async def start_workspace(page: ft.Page, hosted_client: LooplyClient | None = None) -> None:
+    """Start the shared UI with a native HTTPS client or the trusted host's transport."""
     start_logging()
     preferences = ft.SharedPreferences()
     configured = os.getenv("LOOPLY_SERVER_URL", "").strip()
     try:
-        client = LooplyClient(configured)
+        client = hosted_client if hosted_client is not None else LooplyClient(configured)
     except ClientError:
         client = LooplyClient()
         logging.getLogger("looply.ui").warning("Invalid configured server address.")
-    vm = Workspace(client, fixed_origin=bool(page.web))
+    vm = Workspace(
+        client,
+        fixed_origin=bool(page.web) or hosted_client is not None,
+        hosted=hosted_client is not None,
+    )
     ui = Shell(page, vm, preferences)
     ui.start()
     try:
         restored = {}
         for key, default in PREF_DEFAULTS.items():
-            if key == "server" and vm.fixed_origin:
-                restored[key] = client.base_url
+            if key in {"server", "trust"} and vm.fixed_origin:
+                restored[key] = client.base_url if key == "server" else ""
                 continue
             value = await preferences.get("looply." + key)
             restored[key] = (
                 value if isinstance(value, str) else configured if key == "server" else default
             )
-        vm.set_preferences(
-            restored["theme"], restored["order"], restored["filter"], restored["server"]
-        )
+        vm.restore_preferences(restored)
     except (ClientError, RuntimeError, ValueError, TimeoutError, OSError):
         logging.getLogger("looply.ui").info("Stored device settings could not be loaded.")
         try:

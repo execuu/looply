@@ -76,6 +76,17 @@ CREATE TABLE looply.undo_changes (
     undone_by text
 );
 
+CREATE TABLE looply.create_receipts (
+    actor_id text NOT NULL CHECK (length(actor_id) BETWEEN 1 AND 160),
+    operation text NOT NULL CHECK (operation IN ('submission.create','incentive.create','request.create')),
+    client_request_id uuid NOT NULL,
+    normalized_fields jsonb NOT NULL CHECK (jsonb_typeof(normalized_fields) = 'object'),
+    record_id bigint NOT NULL CHECK (record_id > 0),
+    record_version bigint NOT NULL CHECK (record_version > 0),
+    created_at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (actor_id, operation, client_request_id)
+);
+
 CREATE INDEX ON looply.submissions (student_id, id);
 CREATE INDEX ON looply.requests (student_id, id);
 CREATE INDEX ON looply.requests (incentive_id);
@@ -93,6 +104,8 @@ ALTER TABLE looply.incentives FORCE ROW LEVEL SECURITY;
 ALTER TABLE looply.requests FORCE ROW LEVEL SECURITY;
 ALTER TABLE looply.point_ledger FORCE ROW LEVEL SECURITY;
 ALTER TABLE looply.undo_changes FORCE ROW LEVEL SECURITY;
+ALTER TABLE looply.create_receipts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE looply.create_receipts FORCE ROW LEVEL SECURITY;
 REVOKE ALL ON ALL TABLES IN SCHEMA looply FROM PUBLIC;
 REVOKE ALL ON ALL SEQUENCES IN SCHEMA looply FROM PUBLIC;
 COMMIT;

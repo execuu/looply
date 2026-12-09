@@ -26,3 +26,7 @@ dist/
 /*_instructions.docx
 /TEAM 2.docx
 /LOOPLY_Project_Blueprint.pdf
+
+.cache/
+supabase/.temp/
+/CS3110_Capstone_Manuscript_Template.docx

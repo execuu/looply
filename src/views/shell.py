@@ -6,8 +6,7 @@ import logging
 import flet as ft
 
 from app_info import APP_NAME, TEAM, VERSION
-from services.client import ClientError
-from viewmodels.workspace import SECTIONS
+from viewmodels.workspace import SECTIONS, ClientError, SavedChange
 from views.administration import Administration
 from views.records import RecordViews
 from views.theme import Palette, card, field, picker, text, title
@@ -247,6 +246,9 @@ class Shell:
         self.page.update()
         try:
             await work()
+        except SavedChange as exc:
+            self.notice(str(exc))
+            return True
         except (ClientError, ValueError, OSError) as exc:
             LOG.info("Interface operation failed (%s)", type(exc).__name__)
             if target is not None:
@@ -353,6 +355,13 @@ class Shell:
 
             self.dialog("Register a student account", [name, handle, secret], create, "Register")
 
+        if self.vm.health.get("checking"):
+            return card(
+                p,
+                title(p, ft.Icons.ACCOUNT_CIRCLE_OUTLINED, "Connecting to the workspace"),
+                ft.ProgressBar(),
+                text("Checking the team's service.", color=p.muted),
+            )
         if self.vm.health.get("bootstrap_available") is True:
             return self.administration.bootstrap()
         if self.vm.health.get("accounts_available") is False or self.vm.health.get("unreachable"):
@@ -476,8 +485,23 @@ class Shell:
         def select(label, choices, key):
             return picker(label, [(s, s) for s in choices], prefs[key])
 
-        server = field("HTTPS server address", prefs["server"])
+        server = field(
+            "Workspace connection" if self.vm.hosted else "HTTPS server address",
+            "This host" if self.vm.hosted else prefs["server"],
+        )
         server.read_only = self.vm.fixed_origin
+        ca = ft.TextField(
+            label="Classroom CA certificate (optional)", multiline=True, min_lines=2, max_lines=5,
+            value=self.vm.client.ca_pem, visible=not self.vm.fixed_origin,
+            hint_text="Paste the public certificate supplied by your team",
+        )
+
+        def clear_previous_trust(_):
+            if (server.value or "").strip().rstrip("/") != self.vm.client.ca_origin:
+                ca.value = ""
+                ca.update()
+
+        server.on_change = clear_previous_trust
         theme = select("Appearance", ["Light", "Dark"], "theme")
         order = select("Record order", ["Newest first", "Oldest first"], "order")
         status = select(
@@ -488,9 +512,10 @@ class Shell:
 
         async def save(_):
             async def apply():
-                self.vm.set_preferences(theme.value, order.value, status.value, server.value or "")
+                self.vm.set_preferences(theme.value, order.value, status.value, server.value or "",
+                                        ca_pem=ca.value or "", ca_for=server.value or "")
                 for key, value in self.vm.prefs.items():
-                    if key == "server" and self.vm.fixed_origin:
+                    if key in {"server", "trust"} and self.vm.fixed_origin:
                         continue
                     if await self.preferences.set("looply." + key, value) is False:
                         raise ClientError("Preferences could not be saved on this device.")
@@ -507,6 +532,7 @@ class Shell:
                 order,
                 status,
                 server,
+                ca,
                 text(
                     "The workspace host configures the browser server address."
                     if self.vm.fixed_origin

@@ -2,7 +2,7 @@
 
 import flet as ft
 
-from services.client import ClientError
+from viewmodels.workspace import ClientError
 from views.theme import card, field, picker, text, title
 
 
@@ -20,50 +20,47 @@ class Administration:
             return ft.Column([])
         rows = self.vm.snapshot.get("accounts", [])
         controls = [title(p, ft.Icons.MANAGE_ACCOUNTS_OUTLINED, "Account management")]
+        if "account.create" in self.vm.capabilities and self.vm.snapshot.get("assignable_roles"):
+            controls.append(
+                ft.FilledButton(
+                    "Create account",
+                    icon=ft.Icons.PERSON_ADD,
+                    on_click=self._account_form("account.create", "Create account", None),
+                )
+            )
         for row in rows:
             who = row.get("display_name") or row.get("username") or str(row["id"])
             commands = []
+            roles = self._roles(row)
             for op, caption in (
                 ("account.approve", "Approve"),
                 ("account.deactivate", "Deactivate"),
+                ("account.reactivate", "Reactivate"),
                 ("account.assign_role", "Assign role"),
+                ("account.revoke_role", "Revoke role"),
+                ("account.reset_password", "Reset password"),
             ):
-                permitted = row.get("allowed_actions", self.vm.capabilities)
-                if op not in self.vm.capabilities or op not in permitted:
+                if op not in self.vm.capabilities or op not in row.get(
+                    "allowed_actions", self.vm.capabilities
+                ):
                     continue
                 if op == "account.assign_role" and not self.vm.snapshot.get("assignable_roles"):
+                    continue
+                if op == "account.revoke_role" and not roles:
                     continue
                 if op == "account.approve" and row.get("status") != "pending":
                     continue
                 if op == "account.deactivate" and row.get("status") not in {"active", "approved"}:
                     continue
-
-                def show(_, op=op, caption=caption, row=row, who=who):
-                    password = field("Your password", secret=True)
-                    fields = [text(who), password]
-                    role = None
-                    if op == "account.assign_role":
-                        values = self.vm.snapshot["assignable_roles"]
-                        role = picker("Role", [(r, r) for r in values])
-                        fields.insert(1, role)
-
-                    async def commit():
-                        if not password.value:
-                            raise ClientError("Confirm your password to submit this change.")
-                        payload = {
-                            "id": row["id"],
-                            "version": row.get("version"),
-                            "reauth_password": password.value,
-                        }
-                        if role is not None:
-                            if not role.value:
-                                raise ClientError("Select a role.")
-                            payload["role"] = role.value
-                        await self.vm.execute(op, payload)
-
-                    self.ui.dialog(caption + " account", fields, commit, caption)
-
-                commands.append(ft.OutlinedButton(caption, on_click=show))
+                if op == "account.reactivate" and row.get("status") not in {
+                    "inactive",
+                    "deactivated",
+                    "disabled",
+                }:
+                    continue
+                commands.append(
+                    ft.OutlinedButton(caption, on_click=self._account_form(op, caption, row))
+                )
             controls.append(
                 card(
                     p,
@@ -83,6 +80,46 @@ class Administration:
                 text("No account records are available to this session.", color=p.muted)
             )
         return ft.Column(controls, spacing=12)
+
+    @staticmethod
+    def _roles(row):
+        return row.get("roles") or ([row["role"]] if row.get("role") else [])
+
+    def _account_form(self, operation, caption, row):
+        def show(_):
+            inputs = {}
+            if row is None:
+                inputs["display_name"] = field("Display name")
+                inputs["username"] = field("Username")
+                inputs["password"] = field("Initial account password", secret=True)
+            if operation in {"account.create", "account.assign_role", "account.revoke_role"}:
+                roles = (
+                    self._roles(row)
+                    if operation == "account.revoke_role"
+                    else self.vm.snapshot["assignable_roles"]
+                )
+                inputs["role"] = picker("Role", [(role, role) for role in roles])
+            if operation == "account.reset_password":
+                inputs["new_password"] = field("New account password", secret=True)
+            inputs["reauth_password"] = field("Your administrator password", secret=True)
+            fixed = {"id": row["id"], "version": row.get("version")} if row is not None else {}
+            controls = list(inputs.values())
+            if row is not None:
+                controls.insert(
+                    0, text(row.get("display_name") or row.get("username") or row["id"])
+                )
+
+            async def submit():
+                values = {k: c.value for k, c in inputs.items()}
+                if any(not isinstance(v, str) or not v.strip() for v in values.values()):
+                    raise ClientError(
+                        "Complete every field and confirm your administrator password."
+                    )
+                await self.vm.execute(operation, {**fixed, **values})
+
+            self.ui.dialog(caption, controls, submit, caption)
+
+        return show
 
     def audit(self):
         """Display authorized audit events and the result of server-side chain verification."""

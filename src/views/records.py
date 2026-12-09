@@ -2,8 +2,7 @@
 
 import flet as ft
 
-from services.client import ClientError
-from viewmodels.workspace import NEXT_STATES
+from viewmodels.workspace import NEXT_STATES, ClientError
 from views.theme import card, field, picker, text, title
 
 
@@ -27,20 +26,21 @@ class RecordViews:
     def _editor(self, op, heading, fields, fixed=None):
         def show(_):
             controls = {key: factory() for key, factory in fields}
+            command = self.vm.form_command(op)
 
             async def submit():
-                await self.vm.execute(
-                    op, {**(fixed or {}), **{k: c.value for k, c in controls.items()}}
-                )
+                await command({**(fixed or {}), **{k: c.value for k, c in controls.items()}})
 
             self.ui.dialog(heading, list(controls.values()), submit, "Save")
 
         return show
 
     def _confirm(self, op, title_text, message, fixed, label="Confirm"):
-        return lambda _: self.ui.dialog(
-            title_text, [text(message)], lambda: self.vm.execute(op, fixed), label
-        )
+        def show(_):
+            command = self.vm.form_command(op)
+            self.ui.dialog(title_text, [text(message)], lambda: command(fixed), label)
+
+        return show
 
     def _filter(self, kind):
         control = field("Search records", self.queries[kind])
@@ -78,17 +78,30 @@ class RecordViews:
             ]
             return ft.Column(controls, spacing=14)
         if self._can("submission.create"):
-            controls.append(
-                ft.FilledButton(
-                    "Record a hand-in",
-                    icon=ft.Icons.ADD,
-                    on_click=self._editor(
-                        "submission.create",
-                        "Record a bottle hand-in",
-                        [("quantity", lambda: field("Submitted bottles", numeric=True))],
-                    ),
+            inputs = [("quantity", lambda: field("Submitted bottles", numeric=True))]
+            students = self.vm.snapshot.get("eligible_students")
+            if students is not None:
+                choices = [
+                    (person["id"], f"{person['display_name']} · {person['id']}")
+                    for person in students
+                ]
+                inputs.insert(
+                    0, ("student_id", lambda: picker("Student handing in bottles", choices))
                 )
-            )
+            if students == []:
+                controls.append(
+                    text("No eligible students are available to record a hand-in.", color=p.muted)
+                )
+            else:
+                controls.append(
+                    ft.FilledButton(
+                        "Record a hand-in",
+                        icon=ft.Icons.ADD,
+                        on_click=self._editor(
+                            "submission.create", "Record a bottle hand-in", inputs
+                        ),
+                    )
+                )
         controls.extend(self._list("submissions", self._submission))
         return ft.Column(controls, spacing=14)
 
@@ -138,7 +151,12 @@ class RecordViews:
         return self._row(
             f"Hand-in #{row['id']}",
             row.get("status", ""),
-            f"{quantity} submitted  ·  {row.get('accepted') or 0} accepted",
+            f"{quantity} submitted  ·  {row.get('accepted') or 0} accepted"
+            + (
+                f"  ·  {row.get('student_name') or row['student_id']}"
+                if row.get("student_id")
+                else ""
+            ),
             buttons,
             p,
         )

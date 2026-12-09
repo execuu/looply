@@ -1,16 +1,31 @@
 name: Native packages
+
 on:
   workflow_dispatch:
   push:
     branches: ['build/android-linux', 'feat/workspace-integration']
     tags: ['v*']
+    paths-ignore:
+      - 'docs/**'
+      - 'security/**'
+      - '**/*.md'
+      - '**/*.pdf'
+      - '**/*.docx'
+      - 'tests/**'
+      - 'tools/**'
+
 permissions:
   contents: read
+
+concurrency:
+  group: native-packages-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type == 'branch' }}
+
 jobs:
   package:
-    name: Build ${{ matrix.target }}
+    name: Build and launch ${{ matrix.target }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 50
+    timeout-minutes: 55
     strategy:
       fail-fast: false
       matrix:
@@ -20,6 +35,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+          cache: pip
       - uses: actions/setup-java@v4
         if: matrix.target == 'apk'
         with:
@@ -30,29 +46,110 @@ jobs:
           flutter-version: '3.44.8'
           channel: stable
           cache: true
-      - name: Install Linux build dependencies
+      - name: Install Linux packaging and acceptance dependencies
         if: matrix.target == 'linux'
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends clang cmake ninja-build pkg-config libgtk-3-dev libsecret-1-dev liblzma-dev libstdc++-12-dev libasound2-dev libmpv-dev llvm lld
-      - run: python -m pip install flet==0.86.5 flet-cli==0.86.5
+          sudo apt-get install -y --no-install-recommends clang cmake ninja-build pkg-config libgtk-3-dev libsecret-1-dev liblzma-dev libstdc++-12-dev libasound2-dev libmpv-dev llvm lld xvfb xauth imagemagick tesseract-ocr tesseract-ocr-eng libgl1-mesa-dri
+          python -m pip install -r requirements.txt
+      - name: Install Android build dependencies
+        if: matrix.target == 'apk'
+        run: python -m pip install -c requirements.txt flet flet-cli
       - name: Build native application
         run: flet build ${{ matrix.target }} --yes --no-rich-output
-      - name: Prepare Linux bundle
+      - name: Package the Linux desktop and trusted host
         if: matrix.target == 'linux'
         run: |
-          mkdir -p dist
-          tar -C build/linux -czf dist/looply-linux-x64.tar.gz .
+          python scripts/build_host.py
+          mkdir -p dist/packages
+          tar -C build/linux -czf dist/packages/looply-linux-x64.tar.gz .
+          tar -C dist -czf dist/packages/looply-host-linux-x64.tar.gz looply-host
       - name: Prepare APK
         if: matrix.target == 'apk'
         run: |
-          mkdir -p dist
-          cp build/apk/*.apk dist/looply-android.apk
-      - name: Checksum
-        working-directory: dist
-        run: sha256sum looply-* > SHA256SUMS.txt
+          mkdir -p dist/packages
+          cp build/apk/*.apk dist/packages/looply-android.apk
+      - name: Verify checksums
+        working-directory: dist/packages
+        run: |
+          sha256sum looply-* > SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
           name: looply-${{ matrix.target }}
-          path: dist/
+          path: dist/packages/
           if-no-files-found: error
+
+      - name: Launch both extracted Linux packages without Python in PATH
+        if: matrix.target == 'linux'
+        timeout-minutes: 5
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          mkdir -p evidence "$RUNNER_TEMP/looply-accept/desktop" "$RUNNER_TEMP/looply-accept/host"
+          tar -xf dist/packages/looply-linux-x64.tar.gz -C "$RUNNER_TEMP/looply-accept/desktop"
+          tar -xf dist/packages/looply-host-linux-x64.tar.gz -C "$RUNNER_TEMP/looply-accept/host"
+          host="$RUNNER_TEMP/looply-accept/host/looply-host/looply-host"
+          test -x "$host"
+          cert="$RUNNER_TEMP/looply-accept/cert.pem"
+          key="$RUNNER_TEMP/looply-accept/key.pem"
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=localhost -addext subjectAltName=DNS:localhost,IP:127.0.0.1 -keyout "$key" -out "$cert" 2>/dev/null
+          export SSL_CERT_FILE="$cert"
+          env -u PYTHONHOME -u PYTHONPATH PATH=/nonexistent "$host" --port 18765 --certfile "$cert" --keyfile "$key" > evidence/host.log 2>&1 &
+          host_pid=$!
+          trap 'kill "$host_pid" 2>/dev/null || true' EXIT
+          curl --cacert "$cert" -fsS --retry 30 --retry-connrefused --retry-delay 1 https://127.0.0.1:18765/api/health -o evidence/host-health.json
+          jq -e '.application == "LOOPLY" and (.version | length > 0)' evidence/host-health.json
+          curl --cacert "$cert" -fsS https://127.0.0.1:18765/ -o evidence/host-index.html
+          grep -Eqi 'flutter|flet' evidence/host-index.html
+          desktop=$(find "$RUNNER_TEMP/looply-accept/desktop" -type f -iname looply -executable -print -quit)
+          test -n "$desktop"
+          export desktop
+          xvfb-run -a -s '-screen 0 1280x900x24 +extension GLX' bash -euo pipefail <<'SMOKE'
+          env -u PYTHONHOME -u PYTHONPATH PATH=/nonexistent LOOPLY_SERVER_URL=https://127.0.0.1:18765 "$desktop" > evidence/linux-desktop.log 2>&1 &
+          app_pid=$!
+          trap 'kill "$app_pid" 2>/dev/null || true' EXIT
+          for attempt in {1..30}; do
+            kill -0 "$app_pid"
+            import -window root evidence/linux-desktop.png
+            tesseract evidence/linux-desktop.png evidence/linux-desktop --psm 11 2>/dev/null
+            if grep -Eiq 'Return.*Reuse|CCS RECYCLING PROGRAM|academic incentives' evidence/linux-desktop.txt; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo 'The desktop did not display the LOOPLY workspace.'
+          exit 1
+          SMOKE
+
+      - name: Configure Android emulator acceleration
+        if: matrix.target == 'apk'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng
+          test -c /dev/kvm
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          test -w /dev/kvm
+      - name: Install and exercise the APK on Android
+        if: matrix.target == 'apk'
+        timeout-minutes: 15
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: default
+          arch: x86_64
+          profile: pixel_5
+          cores: 2
+          ram-size: 2048M
+          emulator-boot-timeout: 300
+          disable-animations: true
+          script: bash scripts/verify_android.sh dist/packages/looply-android.apk evidence
+      - name: Upload native acceptance evidence
+        if: always() && !cancelled()
+        uses: actions/upload-artifact@v4
+        with:
+          name: looply-${{ matrix.target }}-acceptance
+          path: evidence/
+          if-no-files-found: ignore

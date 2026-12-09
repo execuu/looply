@@ -10,6 +10,7 @@ import pytest
 from psycopg.conninfo import conninfo_to_dict
 
 from data.repositories import BusinessError, BusinessRepository
+from services.business import apply_business_command
 
 
 @pytest.fixture
@@ -247,3 +248,173 @@ def test_offering_minimum_verified_bottles_checked_before_reservation(repo):
     credit(repo, "demo-minimum", 2)
     advance(repo, draft, "submitted")
     assert repo.summary("demo-minimum")["balance"] == 3
+
+
+@pytest.mark.parametrize(
+    ("operation", "fields", "message"),
+    [
+        ("submission.create", {"quantity": 2, "student_id": "other"}, "unexpected field"),
+        ("request.create", {"incentive_id": 1, "actor_id": "other"}, "unexpected field"),
+        ("incentive.create", {"owner": "other"}, "unexpected field"),
+        (
+            "submission.create",
+            {"quantity": 2, "client_request_id": str(uuid4())},
+            "service-selected student",
+        ),
+        ("submission.verify", {"id": 1, "accepted": 2}, "required form field"),
+        (
+            "change.undo",
+            {"undo_id": "unused", "external_reversal_confirmed": "true"},
+            "true or false",
+        ),
+        ("unregistered.command", {}, "Unknown business command"),
+    ],
+)
+def test_command_form_ignores_no_overposted_identity_or_unknown_fields(operation, fields, message):
+    """The business decoder refuses malformed forms before touching the repository."""
+    with pytest.raises(BusinessError, match=message):
+        apply_business_command(BusinessRepository(None, "service-actor"), operation, fields)
+
+
+def test_command_flow_from_checker_to_instructor(repo):
+    """Exercise actual form inputs over PostgreSQL after the gateway has resolved each actor."""
+    checker = BusinessRepository(repo.connection, "fictional-checker")
+    student = BusinessRepository(repo.connection, "fictional-student")
+    instructor = BusinessRepository(repo.connection, "fictional-instructor")
+
+    hand_in = apply_business_command(
+        checker,
+        "submission.create",
+        {"quantity": 3, "client_request_id": str(uuid4())},
+        student_id=student.actor_id,
+    )
+    apply_business_command(
+        checker, "submission.verify", {"id": hand_in["id"], "version": 1, "accepted": 2}
+    )
+    assert checker.get_record("submission", hand_in["id"])["recorder_id"] == checker.actor_id
+    item = apply_business_command(
+        instructor,
+        "incentive.create",
+        {
+            "client_request_id": str(uuid4()),
+            "title": "Practice quiz",
+            "course": "CCCS 106",
+            "cost": 2,
+            "quiz_points": 1,
+            "stock": 1,
+            "minimum_bottles": 2,
+        },
+    )
+    form = {"incentive_id": item["id"], "client_request_id": str(uuid4())}
+    draft = apply_business_command(student, "request.create", form, student_id=student.actor_id)
+    archived = apply_business_command(student, "request.delete", {"id": draft["id"], "version": 1})
+    restored = apply_business_command(student, "change.undo", {"undo_id": archived["undo_id"]})
+    row = restored
+    for actor, target in [
+        (student, "submitted"),
+        (instructor, "approved"),
+        (instructor, "applied"),
+    ]:
+        row = apply_business_command(
+            actor,
+            "request.transition",
+            {"id": row["id"], "version": row["version"], "target": target},
+        )
+    assert student.summary(student.actor_id)["balance"] == 0
+    assert student.get_record("request", draft["id"])["status"] == "applied"
+    assert instructor.get_record("incentive", item["id"])["stock"] == 0
+
+
+def test_create_replays_original_receipt_with_normalized_offer_fields(repo):
+    """Lost-response retries retain the original receipt even after the offer changes."""
+    fields = {
+        "client_request_id": str(uuid4()),
+        "title": "  Practice  ",
+        "course": "  SE ",
+        "cost": 4,
+        "quiz_points": 1,
+        "stock": 2,
+    }
+    original = apply_business_command(repo, "incentive.create", fields)
+    repo.update_incentive(original["id"], original["version"], "Different title", "SE", 5, 1, 1)
+    equivalent = {**fields, "title": "Practice", "course": "SE", "minimum_bottles": 0}
+    assert apply_business_command(repo, "incentive.create", equivalent) == original
+    with pytest.raises(BusinessError, match="different details"):
+        apply_business_command(repo, "incentive.create", {**fields, "cost": 6})
+    assert len(repo.list_incentives("Different title", instructor_id=repo.actor_id)) == 1
+
+
+def test_create_key_scope_includes_actor_operation_and_target_student(repo):
+    """A key is private to its actor/command; reassigning a timed-out hand-in cannot duplicate it."""
+    key = str(uuid4())
+    values = {"client_request_id": key, "quantity": 6}
+    a = apply_business_command(repo, "submission.create", values, student_id="fictional-a")
+    assert apply_business_command(repo, "submission.create", values, student_id="fictional-a") == a
+    with pytest.raises(BusinessError, match="different details"):
+        apply_business_command(repo, "submission.create", values, student_id="fictional-b")
+    second_actor = BusinessRepository(repo.connection, "fictional-collector")
+    b = apply_business_command(second_actor, "submission.create", values, student_id="fictional-a")
+    assert b["id"] != a["id"]
+    # Another supported operation can independently use the same UUID.
+    item = offer(repo)
+    draft = apply_business_command(
+        repo,
+        "request.create",
+        {"incentive_id": item["id"], "client_request_id": key},
+        student_id="fictional-a",
+    )
+    assert repo.get_record("request", draft["id"])["status"] == "draft"
+
+
+@pytest.mark.parametrize("bad_key", [None, "not-a-uuid", 1234])
+def test_invalid_create_keys_never_insert(repo, bad_key):
+    """Only a well-formed form-generated UUID can claim a request receipt."""
+    with pytest.raises(BusinessError, match="request ID"):
+        apply_business_command(
+            repo,
+            "submission.create",
+            {"client_request_id": bad_key, "quantity": 1},
+            student_id="invalid-key-demo",
+        )
+    assert repo.list_submissions("invalid-key-demo") == []
+
+
+def test_outer_rollback_removes_resource_and_idempotency_receipt(repo):
+    """A failed surrounding gateway transaction leaves an identical retry free to complete."""
+    form = {"quantity": 5, "client_request_id": str(uuid4())}
+    with repo.connection.transaction(force_rollback=True):
+        lost = apply_business_command(repo, "submission.create", form, student_id="rollback-demo")
+    assert not repo.list_submissions("rollback-demo")
+    retry = apply_business_command(repo, "submission.create", form, student_id="rollback-demo")
+    assert retry["id"] != lost["id"]
+    assert len(repo.list_submissions("rollback-demo")) == 1
+
+
+def test_concurrent_retried_draft_creation_commits_one_request(dsn):
+    """Two independent connections racing the same draft return one persistent request and receipt."""
+    actor = "retry-" + uuid4().hex
+    with psycopg.connect(dsn, autocommit=True) as conn:
+        repo = BusinessRepository(conn, actor)
+        item = offer(repo)
+    form = {"client_request_id": str(uuid4()), "incentive_id": item["id"]}
+    barrier = Barrier(2, timeout=10)
+
+    def start(_):
+        """Submit the same stable form key after both connections have opened."""
+        with psycopg.connect(dsn, autocommit=True) as conn:
+            repo = BusinessRepository(conn, actor)
+            barrier.wait()
+            return apply_business_command(repo, "request.create", form, student_id=actor)
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        r1, r2 = pool.map(start, range(2))
+    assert r1 == r2
+    with psycopg.connect(dsn, autocommit=True) as conn:
+        repo = BusinessRepository(conn, actor)
+        assert [row["id"] for row in repo.list_requests(actor)] == [r1["id"]]
+        assert (
+            conn.execute(
+                "SELECT count(*) FROM looply.create_receipts WHERE actor_id=%s", (actor,)
+            ).fetchone()[0]
+            == 1
+        )

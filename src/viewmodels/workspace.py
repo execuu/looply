@@ -1,8 +1,10 @@
 """Presentation state and non-security rules for LOOPLY's shared workspace."""
 
+import json
 from collections.abc import Callable
+from uuid import uuid4
 
-from services.client import ClientError, LooplyClient, clean_url
+from services.client import ClientError, LooplyClient, UnconfirmedWrite, clean_url
 
 SECTIONS = ("Overview", "Collections", "Incentives", "Settings", "About", "Accounts", "Audit")
 NEXT_STATES = {
@@ -10,7 +12,14 @@ NEXT_STATES = {
     "submitted": ("approved", "rejected", "cancelled"),
     "approved": ("applied",),
 }
-PREF_DEFAULTS = {"theme": "Light", "order": "Newest first", "filter": "All", "server": ""}
+PREF_DEFAULTS = {"theme": "Light", "order": "Newest first", "filter": "All", "server": "", "trust": ""}
+
+
+CREATE_OPERATIONS = {"submission.create", "incentive.create", "request.create"}
+
+
+class SavedChange(ClientError):
+    """The host confirmed the change even though the subsequent refresh failed."""
 
 
 def whole_number(value, name: str, minimum: int = 1) -> int:
@@ -56,14 +65,15 @@ def command_payload(operation: str, fields: dict) -> dict:
 class Workspace:
     """Share one authorized snapshot, its preferences, and its derived presentation values."""
 
-    def __init__(self, client: LooplyClient, *, fixed_origin=False):
+    def __init__(self, client: LooplyClient, *, fixed_origin=False, hosted=False):
         self.client = client
         self.fixed_origin = fixed_origin
+        self.hosted = hosted
         self.prefs = {**PREF_DEFAULTS, "server": client.base_url}
         self.section = SECTIONS[0]
         self.snapshot = {}
         self.credential = ""
-        self.health = {}
+        self.health = {"checking": True} if client.base_url else {}
         self.audit_result = None
         self.latest_undo = None
         self.last_estimate = None
@@ -109,6 +119,16 @@ class Workspace:
             "EcoPoint balance": self.snapshot.get("balance", 0),
             "Accepted bottles": self.snapshot.get(
                 "bottles", sum(row.get("accepted") or 0 for row in submissions)
+            ),
+            "Participating students": self.snapshot.get(
+                "participation",
+                len(
+                    {
+                        row["student_id"]
+                        for row in submissions
+                        if (row.get("accepted") or 0) > 0 and row.get("student_id")
+                    }
+                ),
             ),
             "Pending requests": sum(row.get("status") == "submitted" for row in requests),
             "Applied incentives": sum(row.get("status") == "applied" for row in requests),
@@ -277,10 +297,41 @@ class Workspace:
         self.clear_session()
         await self.client.send("POST", "/api/logout", credential=credential)
 
+    def form_command(self, operation: str):
+        """Bind one submission intent to an open form for safe acknowledgement retries."""
+        identifier = str(uuid4()) if operation in CREATE_OPERATIONS else None
+        uncertain_fields = None
+        generation = self.session_generation
+
+        async def submit(fields):
+            nonlocal uncertain_fields
+            if generation != self.session_generation:
+                raise ClientError("Your account changed. Close this form and sign in again.")
+            if identifier is None:
+                return await self.execute(operation, fields)
+            payload = command_payload(operation, fields)
+            if uncertain_fields is not None and payload != uncertain_fields:
+                raise ClientError(
+                    "This entry may already be saved. Check your records before starting a new entry with different details."
+                )
+            try:
+                return await self.execute(operation, {**payload, "client_request_id": identifier})
+            except UnconfirmedWrite as exc:
+                uncertain_fields = payload
+                raise ClientError(
+                    "The server could not confirm this entry. Retry this form unchanged to retrieve its receipt, or check your records before starting a new entry."
+                ) from exc
+
+        return submit
+
     async def execute(self, operation: str, fields: dict) -> dict | None:
         """Submit a business command and refresh the views observing the workspace."""
         generation = self.session_generation
         payload = command_payload(operation, fields)
+        if operation == "submission.create" and "eligible_students" in self.snapshot:
+            choices = {str(row["id"]) for row in self.snapshot["eligible_students"]}
+            if str(payload.get("student_id") or "") not in choices:
+                raise ClientError("Select the student handing in the bottles.")
         try:
             result = await self.client.send(
                 "POST", "/api/commands/" + operation, payload, self.credential
@@ -298,13 +349,25 @@ class Workspace:
         try:
             await self.sync()
         except ClientError as error:
-            raise ClientError(
-                "Change saved. Reopen the workspace to see the latest records."
+            raise SavedChange(
+                "The server saved your change. The workspace will refresh when the connection returns."
             ) from error
 
         return result
 
-    def set_preferences(self, theme: str, order: str, status: str, server: str) -> None:
+    def restore_preferences(self, values: dict) -> None:
+        """Restore additional trust only when the saved origin matches the saved server."""
+        try:
+            trust = json.loads(values.get("trust") or "{}") if not self.fixed_origin else {}
+        except (ValueError, TypeError):
+            trust = {}
+        if not isinstance(trust, dict) or not all(isinstance(v, str) for v in trust.values()):
+            trust = {}
+        self.set_preferences(values["theme"], values["order"], values["filter"], values["server"],
+                             ca_pem=trust.get("pem", ""), ca_for=trust.get("origin", ""))
+
+    def set_preferences(self, theme: str, order: str, status: str, server: str,
+                        *, ca_pem: str | None = None, ca_for: str = "") -> None:
         """Apply validated device preferences and disconnect before changing origin."""
         normalized = self.client.base_url if self.fixed_origin else clean_url(server)
         if theme not in {"Light", "Dark"} or order not in {"Newest first", "Oldest first"}:
@@ -319,9 +382,17 @@ class Workspace:
             "Cancelled",
         }:
             raise ClientError("Select a supported request filter.")
-        if normalized != self.client.base_url:
-            self.client.base_url = normalized
-            self.health = {}
+        if self.fixed_origin:
+            ca_pem = ""
+        elif ca_pem is None:
+            ca_pem = self.client.ca_pem if normalized == self.client.ca_origin else ""
+        elif ca_pem and normalized != clean_url(ca_for):
+            ca_pem = ""
+        changed = normalized != self.client.base_url or ca_pem.strip() != self.client.ca_pem
+        if changed:
+            self.client.configure(normalized, ca_pem)
+            self.health = {"checking": True} if normalized else {}
             self.clear_session()
-        self.prefs.update(theme=theme, order=order, filter=status, server=normalized)
+        trust = json.dumps({"origin": normalized, "pem": self.client.ca_pem}) if self.client.ca_pem else ""
+        self.prefs.update(theme=theme, order=order, filter=status, server=normalized, trust=trust)
         self.publish()

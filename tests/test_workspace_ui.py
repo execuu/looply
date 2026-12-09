@@ -3,6 +3,7 @@
 import asyncio
 import json
 from types import SimpleNamespace
+from uuid import UUID
 
 import httpx
 import pytest
@@ -296,3 +297,212 @@ def test_periodic_refresh_publishes_only_changed_authorized_records():
 
     asyncio.run(scenario())
     assert balances == [3, 12]
+
+
+def test_checker_form_shows_only_eligible_students_and_sends_selected_target():
+    posted = []
+    students = [{"id": "fictional-001", "display_name": "Casey Sample"}]
+    workspace = {"eligible_students": students, "capabilities": ["submission.create"]}
+
+    def handler(r):
+        if r.url.path == "/api/workspace":
+            return httpx.Response(200, json=workspace)
+        posted.append(json.loads(r.content))
+        return httpx.Response(200, json={"id": 1, "version": 1})
+
+    vm = Workspace(client(handler))
+    vm.credential, vm.snapshot = "fixture", workspace
+    page = SimpleNamespace(width=360, update=lambda: None)
+    shell = Shell(page, vm, None)
+    captured = []
+    shell.dialog = lambda heading, controls, submit, label: captured.extend([controls, submit])
+    section = shell.records.collections()
+    opener = next(c for c in section.controls if getattr(c, "content", None) == "Record a hand-in")
+    opener.on_click(None)
+    controls, submit = captured
+    assert controls[0].options[0].key == "fictional-001"
+    controls[1].value = "6"
+    with pytest.raises(ClientError, match="Select the student"):
+        asyncio.run(submit())
+    controls[0].value = "fictional-001"
+    asyncio.run(submit())
+    assert len(posted) == 1
+    assert UUID(posted[0].pop("client_request_id")).version == 4
+    assert posted == [{"student_id": "fictional-001", "quantity": 6}]
+
+
+def test_staff_sections_follow_server_read_capabilities_and_clear_on_logout():
+    vm = Workspace(LooplyClient())
+    assert "Audit" not in vm.visible_sections and "Accounts" not in vm.visible_sections
+    vm.credential, vm.snapshot = "fixture", {"capabilities": ["account.read", "audit.read"]}
+    assert vm.visible_sections[-2:] == ["Accounts", "Audit"]
+    vm.navigate("Audit")
+    vm.audit_result = {"valid": True, "checked": 4}
+    vm.clear_session()
+    assert vm.section == "Overview" and vm.audit_result is None
+
+
+def test_bootstrap_only_opens_after_explicit_server_signal():
+    posted = []
+
+    def handler(r):
+        if r.url.path == "/api/health":
+            return httpx.Response(
+                200, json={"bootstrap_available": not posted, "accounts_available": True}
+            )
+        assert r.url.path == "/api/bootstrap"
+        posted.append(json.loads(r.content))
+        return httpx.Response(201, json={})
+
+    vm = Workspace(client(handler))
+
+    async def scenario():
+        with pytest.raises(ClientError, match="not offering"):
+            await vm.bootstrap("Admin", "demo", "fictional")
+        await vm.check_host()
+        await vm.bootstrap("Admin", "demo", "fictional")
+        assert vm.health["bootstrap_available"] is False
+
+    asyncio.run(scenario())
+    assert posted == [{"display_name": "Admin", "username": "demo", "password": "fictional"}]
+
+
+def test_audit_displays_actual_host_result_for_both_chain_outcomes():
+    state = {"valid": False, "checked": 7}
+
+    def handler(r):
+        if r.url.path == "/api/workspace":
+            return httpx.Response(200, json={"capabilities": ["audit.read", "audit.verify"]})
+        assert r.url.path == "/api/commands/audit.verify"
+        return httpx.Response(200, json=state)
+
+    vm = Workspace(client(handler))
+    vm.credential = "fixture"
+
+    async def scenario():
+        await vm.verify_audit()
+        assert vm.audit_result == {"valid": False, "checked": 7}
+        state.update(valid=True)
+        await vm.verify_audit()
+        assert vm.audit_result == {"valid": True, "checked": 7}
+
+    asyncio.run(scenario())
+
+
+@pytest.mark.parametrize(
+    ("operation", "fields"),
+    [
+        ("submission.create", {"quantity": 2}),
+        ("incentive.create", {"title": "Course review"}),
+        ("request.create", {"incentive_id": 5}),
+    ],
+)
+def test_create_retry_keeps_id_and_new_form_gets_new_intent(operation, fields):
+    attempts = []
+
+    def handler(r):
+        if r.url.path == "/api/workspace":
+            return httpx.Response(200, json={})
+        body = json.loads(r.content)
+        attempts.append(body["client_request_id"])
+        if len(attempts) == 1:
+            raise httpx.ReadTimeout("Acknowledgement lost", request=r)
+        return httpx.Response(200, json={"id": 1, "version": 1})
+
+    vm = Workspace(client(handler))
+    form = vm.form_command(operation)
+
+    async def scenario():
+        with pytest.raises(ClientError, match="unchanged"):
+            await form(fields)
+        with pytest.raises(ClientError, match="may already be saved"):
+            await form({**fields, "title": "Changed entry"})
+        await form(fields)
+        await vm.form_command(operation)(fields)
+
+    asyncio.run(scenario())
+    assert attempts[0] == attempts[1] and attempts[2] != attempts[1]
+    assert all(UUID(i).version == 4 for i in attempts)
+
+
+def test_confirmed_write_with_lost_refresh_is_not_presented_for_retry():
+    def handler(r):
+        if r.url.path == "/api/workspace":
+            raise httpx.ConnectError("offline", request=r)
+        return httpx.Response(200, json={"id": 1, "version": 1})
+
+    vm = Workspace(client(handler))
+    ui = Shell(SimpleNamespace(width=360, update=lambda: None), vm, None)
+    command = vm.form_command("request.create")
+    assert asyncio.run(ui.perform(lambda: command({"incentive_id": 1}), "Updated"))
+    assert "server saved" in ui.feedback.value.lower()
+
+
+def test_admin_sensitive_commands_use_server_options_and_reauthentication():
+    sent = []
+    roles = ["student", "auditor"]
+    account = {
+        "id": "s1",
+        "version": 3,
+        "display_name": "Fictional User",
+        "role": "student",
+        "status": "inactive",
+    }
+    operations = [
+        "account.create",
+        "account.reactivate",
+        "account.revoke_role",
+        "account.reset_password",
+        "account.assign_role",
+    ]
+    snapshot = {
+        "accounts": [account],
+        "assignable_roles": roles,
+        "capabilities": ["account.read", *operations],
+    }
+
+    def handler(r):
+        if r.url.path == "/api/workspace":
+            return httpx.Response(200, json=snapshot)
+        sent.append((r.url.path.rsplit("/", 1)[-1], json.loads(r.content)))
+        return httpx.Response(200, json={})
+
+    vm = Workspace(client(handler))
+    vm.snapshot, vm.credential = snapshot, "fixture"
+    ui = Shell(SimpleNamespace(width=1280, update=lambda: None), vm, None)
+
+    def dialog(heading, controls, submit, label):
+        for item in controls:
+            if hasattr(item, "label") and item.label == "Role":
+                item.value = "student"
+            elif hasattr(item, "label"):
+                item.value = "synthetic"
+        asyncio.run(submit())
+
+    ui.dialog = dialog
+    for op in operations:
+        ui.administration._account_form(op, op, None if op == "account.create" else account)(None)
+    assert [op for op, _ in sent] == operations
+    assert all(body["reauth_password"] == "synthetic" for _, body in sent)
+    assert sent[3][1]["new_password"] == "synthetic"
+    assert sent[2][1]["role"] == "student"
+
+
+def test_classroom_ca_stays_with_its_origin(tmp_path):
+    import subprocess
+
+    key, path = tmp_path / "test.key", tmp_path / "public.crt"
+    subprocess.run(
+        ["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1",
+         "-subj", "/CN=Test Classroom", "-addext", "basicConstraints=critical,CA:TRUE",
+         "-keyout", str(key), "-out", str(path)], check=True, capture_output=True,
+    )
+    pem = path.read_text()
+    vm = Workspace(LooplyClient("https://school.example"))
+    vm.set_preferences("Light", "Newest first", "All", "https://school.example",
+                       ca_pem=pem, ca_for="https://school.example")
+    assert vm.client.ca_origin == "https://school.example"
+    vm.set_preferences("Light", "Newest first", "All", "https://elsewhere.example")
+    assert not vm.client.ca_pem
+    with pytest.raises(ClientError):
+        vm.client.configure("https://elsewhere.example", "not a public certificate")

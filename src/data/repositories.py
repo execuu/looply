@@ -197,6 +197,70 @@ class BusinessRepository:
             )
         return result
 
+    def create_once(self, operation, client_request_id, fields, *, student_id=None):
+        """Return the original create receipt on replay, scoped to this actor and operation.
+
+        The normal service transaction uses PostgreSQL READ COMMITTED. The transaction lock
+        serializes simultaneous uses of one form ID before either a receipt or resource exists.
+        A failed creation or outer audit rollback removes both effects together.
+        """
+        try:
+            key = UUID(client_request_id)
+        except (AttributeError, TypeError, ValueError) as exc:
+            raise BusinessError("A valid create request ID is required.") from exc
+        if key.version != 4:
+            raise BusinessError("A valid create request ID is required.")
+        if operation == "submission.create":
+            normalized = {
+                "student_id": _identity(student_id),
+                "quantity": _integer(fields["quantity"], "quantity", 1, 10000),
+            }
+            create = self.create_submission
+        elif operation == "request.create":
+            normalized = {
+                "student_id": _identity(student_id),
+                "incentive_id": _integer(fields["incentive_id"], "incentive ID", 1, 2**63 - 1),
+            }
+            create = self.create_request
+        elif operation == "incentive.create":
+            normalized = self._offer_values(
+                fields["title"],
+                fields["course"],
+                fields["cost"],
+                fields["quiz_points"],
+                fields["stock"],
+                fields.get("minimum_bottles", 0),
+            )
+            create = self.create_incentive
+        else:
+            raise BusinessError("Unknown creation command.")
+        with self._write() as cursor:
+            scope = (self.actor_id, operation, key)
+            cursor.execute(
+                "SELECT pg_advisory_xact_lock(hashtextextended(%s, 1))",
+                (f"{operation}:{key}:{self.actor_id}",),
+            )
+            cursor.execute(
+                """SELECT normalized_fields, record_id AS id, record_version AS version
+                   FROM looply.create_receipts WHERE actor_id=%s AND operation=%s AND client_request_id=%s""",
+                scope,
+            )
+            prior = cursor.fetchone()
+            if prior is not None:
+                if prior["normalized_fields"] != normalized:
+                    raise BusinessError(
+                        "This create request ID was already used for different details."
+                    )
+                return _receipt(prior)
+            result = create(**normalized)
+            cursor.execute(
+                """INSERT INTO looply.create_receipts
+                   (actor_id,operation,client_request_id,normalized_fields,record_id,record_version)
+                   VALUES (%s,%s,%s,%s,%s,%s)""",
+                (*scope, Jsonb(normalized), result["id"], result["version"]),
+            )
+            return result
+
     def create_submission(self, student_id, quantity):
         """Record a pending bottle collection for the service-selected student."""
         with self._write() as cursor:
