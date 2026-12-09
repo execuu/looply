@@ -2,7 +2,17 @@
 
 Use one clone per person. A clone remembers the Git author and SSH alias, so routine work does not require changing the global Git account. The browser profile determines who opens or reviews a pull request. Each person completes their own sign-in and records their actual work.
 
-## One-time setup
+## Already configured on the grading laptop
+
+| Member / account | Local folder under the appdev directory | Starting branch |
+| --- | --- | --- |
+| John Benedict A. Martinez · `execuu` | `final-proj` | `feat/workspace-integration` |
+| Ronnith S. Gornal · `ronndc` | `looply-gornal` | `feat/accounts-and-access` |
+| Dane Jesimiell B. Rocil · `Dane-15` | `looply-rocil` | `feat/instructor-acceptance` |
+
+The grading repository lists both teammates with write access. Each member clone uses its own SSH identity, repository-local Git name and GitHub noreply address. In the correct folder, use `git status --short --branch`, `git var GIT_AUTHOR_IDENT` and `git remote get-url --push origin` before starting. The member branches begin at the integrated preview. Push them after the named member has made a real change. For PRs and approvals, use that person's signed-in browser profile. SSH authentication for Git and the browser account are separate.
+
+## Setting up a different laptop
 
 1. The owner adds Gornal and Rocil as collaborators on the grading repository. Each member accepts using their own account.
 2. Each member creates an SSH key on the laptop under a **new** filename and adds its public `.pub` file to their own GitHub account under **Settings → SSH and GPG keys**. Keep the private key on the device. For example, Gornal can use `ssh-keygen -t ed25519 -f ~/.ssh/looply_gornal` and select a passphrase.
@@ -16,7 +26,7 @@ Use one clone per person. A clone remembers the Git author and SSH alias, so rou
        IdentitiesOnly yes
    ```
 
-   Use `github-looply-rocil` and Rocil's own key for the second member. The owner already uses the alias `github-execuu` in the implementation checkout.
+   Use `github-looply-rocil` and Rocil's own key for the second member. The owner uses the alias `github-execuu` on the grading laptop.
 
 4. Verify the account named in GitHub's SSH greeting, then create a separate clone and set the local commit identity. Replace the email placeholder with the member's own GitHub-verified or GitHub noreply address. GitHub’s successful SSH test normally prints a greeting and exits with status 1 because GitHub does not provide a shell.
 
