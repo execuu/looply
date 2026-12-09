@@ -23,11 +23,24 @@ grep -Fq 'Status: ok' "$evidence/android-launch.txt"
 
 capture_screen() {
     local name=$1 pattern=$2
+    local wait_x wait_y
     for attempt in {1..30}; do
         adb exec-out screencap -p > "$evidence/$name.png"
         tesseract "$evidence/$name.png" "$evidence/$name" --psm 11 2>/dev/null
         if grep -Eiq "$pattern" "$evidence/$name.txt"; then
             return 0
+        fi
+        # On a cold emulator the Android home screen can put its own dialog
+        # over the launched activity. Only dismiss that specific launcher dialog.
+        if grep -Eiq 'Quickstep (isn.t|is not) responding' "$evidence/$name.txt"; then
+            read -r wait_x wait_y < <(
+                tesseract "$evidence/$name.png" stdout --psm 11 tsv 2>/dev/null |
+                    awk -F '\t' 'tolower($12) == "wait" {print int($7+$9/2), int($8+$10/2); exit}'
+            ) || true
+            if [[ "$wait_x $wait_y" =~ ^[0-9]+\ [0-9]+$ ]]; then
+                adb shell input tap "$wait_x" "$wait_y"
+                adb shell am start -W -n "$component" >/dev/null
+            fi
         fi
         sleep 2
     done
