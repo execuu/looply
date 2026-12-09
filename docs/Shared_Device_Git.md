@@ -4,7 +4,7 @@ Use one clone per person. A clone remembers the Git author and SSH alias, so rou
 
 ## One-time setup
 
-1. The owner adds Gornal and Rocil as collaborators on the private repository. Each member accepts using their own account.
+1. The owner adds Gornal and Rocil as collaborators on the grading repository. Each member accepts using their own account.
 2. Each member creates an SSH key on the laptop under a **new** filename and adds its public `.pub` file to their own GitHub account under **Settings → SSH and GPG keys**. Keep the private key on the device. For example, Gornal can use `ssh-keygen -t ed25519 -f ~/.ssh/looply_gornal` and select a passphrase.
 3. Give each key its own host alias in `~/.ssh/config`. Append an entry for each new key, keeping any existing entries. Example for Gornal:
 
@@ -16,13 +16,13 @@ Use one clone per person. A clone remembers the Git author and SSH alias, so rou
        IdentitiesOnly yes
    ```
 
-   Use `github-looply-rocil` and Rocil's own key for the second member. The owner already uses the alias `github-execuu-tech` in the implementation checkout.
+   Use `github-looply-rocil` and Rocil's own key for the second member. The owner already uses the alias `github-execuu` in the implementation checkout.
 
 4. Verify the account named in GitHub's SSH greeting, then create a separate clone and set the local commit identity. Replace the email placeholder with the member's own GitHub-verified or GitHub noreply address. GitHub’s successful SSH test normally prints a greeting and exits with status 1 because GitHub does not provide a shell.
 
    ```sh
    ssh -T git@github-looply-gornal
-   git clone git@github-looply-gornal:execuu-tech/looply.git looply-gornal
+   git clone git@github-looply-gornal:execuu/looply.git looply-gornal
    cd looply-gornal
    git config --local user.name "Ronnith S. Gornal"
    git config --local user.email "GORNAL_VERIFIED_EMAIL"

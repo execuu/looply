@@ -8,7 +8,7 @@ LOOPLY is a bottle collection and academic incentive app for the College of Comp
 
 **IAS One-Sentence Test (acceptance target).** LOOPLY lets checkers verify students’ bottles, students redeem their own EcoPoints and assigned instructors apply course incentives while preventing unauthorized decisions and tracing each important action to a person.
 
-[Integrated preview and review](https://github.com/execuu-tech/looply/pull/7) · [Revised blueprint and phased roadmap](docs/LOOPLY_Revised_Blueprint.pdf) · [Changes](CHANGELOG.md)
+[Integrated preview and review](https://github.com/execuu/looply/pull/7) · [Revised blueprint and phased roadmap](docs/LOOPLY_Revised_Blueprint.pdf) · [Changes](CHANGELOG.md)
 
 ## Try the preview
 
@@ -36,7 +36,7 @@ These are the access rules the team will verify after connecting its gateway. On
 
 ## Download and install
 
-Open **Artifacts** in the [preview package run](https://github.com/execuu-tech/looply/actions/runs/48349094115) using a repository account. The run identifies the tested source and contains the build and launch logs. Each download is a ZIP containing the payload and its `SHA256SUMS.txt`. Extract the ZIP first, then run `sha256sum -c SHA256SUMS.txt` in that folder. On macOS use `shasum -a 256 -c SHA256SUMS.txt`. On Windows use `Get-FileHash -Algorithm SHA256 .\looply-android.apk` and compare the whole hash. Final packages will be published on the [Releases page](https://github.com/execuu-tech/looply/releases).
+Open **Artifacts** in the [preview package run](https://github.com/execuu/looply/actions/runs/48352194661) while signed in to GitHub. The run identifies the tested source and contains the build and launch logs. Each download is a ZIP containing the payload and its `SHA256SUMS.txt`. Extract the ZIP first, then run `sha256sum -c SHA256SUMS.txt` in that folder. On macOS use `shasum -a 256 -c SHA256SUMS.txt`. On Windows use `Get-FileHash -Algorithm SHA256 .\looply-android.apk` and compare the whole hash. Final packages will be published on the [Releases page](https://github.com/execuu/looply/releases).
 
 - **Linux x86-64 desktop.** The native workflow targets Ubuntu 24.04 with a graphical session, GTK 3, libsecret and system graphics libraries. Extract `looply-linux-x64.tar.gz` into its own folder and run `./looply` there. Keep its accompanying directories together.
 - **Android.** Transfer the verified `looply-android.apk` to an Android 7.0 (API 24) or newer device, open it and follow the Android installer for that file. Enter the classroom HTTPS origin in Settings to use connected functions.
@@ -47,7 +47,7 @@ Open **Artifacts** in the [preview package run](https://github.com/execuu-tech/l
 Check out the preview branch while it is under review. The evaluation branch after release is the tagged revision.
 
 ```sh
-git clone --branch feat/workspace-integration https://github.com/execuu-tech/looply.git
+git clone --branch feat/workspace-integration https://github.com/execuu/looply.git
 cd looply
 ```
 
@@ -141,7 +141,7 @@ python scripts/build_host.py
 
 ## Software Engineering (CS 3110)
 
-[Official-template manuscript draft](docs/CS3110_Team2_Capstone_Manuscript_DRAFT.pdf) · [Editable Word file](docs/CS3110_Team2_Capstone_Manuscript_DRAFT.docx) · [Requirements](docs/testing/requirements.csv) · [Acceptance cases](docs/testing/test_cases.csv) · [Open review issues](https://github.com/execuu-tech/looply/issues?q=is%3Aissue+label%3Aself-review)
+[Official-template manuscript draft](docs/CS3110_Team2_Capstone_Manuscript_DRAFT.pdf) · [Editable Word file](docs/CS3110_Team2_Capstone_Manuscript_DRAFT.docx) · [Requirements](docs/testing/requirements.csv) · [Acceptance cases](docs/testing/test_cases.csv) · [Open review issues](https://github.com/execuu/looply/issues?q=is%3Aissue+label%3Aself-review)
 
 The draft contains 38 requirements, five expanded use cases and the architecture and verification plans. No historical midterm SRS or LT5–7 files were available. The current tools are new implementations. The trace checker distinguishes proposed fit criteria from observed passes. The M2 team self-review, final UAT, release trace check and video presentation records are pending.
 
@@ -164,14 +164,14 @@ python tools/trace_check.py docs/testing/requirements.csv docs/testing/test_case
 | John Benedict A. Martinez | `feat/bottle-verification` | Bottle collection, verification and EcoPoints | Rocil |
 | Dane Jesimiell B. Rocil | `feat/academic-incentives` | Incentives, requests and instructor decisions | Gornal |
 
-[Shared-device Git setup and commands](docs/Shared_Device_Git.md). The integration preview was prepared under the project owner's account. On a shared device, use one clone and one SSH identity per actual contributor. In each member’s clone set `git config --local user.name` and `git config --local user.email` to their name and GitHub-verified email. Point its origin at the corresponding SSH host alias. Confirm the account with `ssh -T git@THE_ALIAS` and inspect `git var GIT_AUTHOR_IDENT` before a commit. Use a separate signed-in browser profile for each member's real review. Switching a GitHub CLI login alone does not switch Git authorship.
+[Shared-device Git setup and commands](docs/Shared_Device_Git.md). [Team delivery board](https://github.com/users/execuu/projects/1). The original development commits were made under `execuu-tech`. The grading repository and migration are under `execuu`. The preserved author fields show who made the original commits. On a shared device, use one clone and one SSH identity per actual contributor. In each member’s clone set `git config --local user.name` and `git config --local user.email` to their name and GitHub-verified email. Point its origin at the corresponding SSH host alias. Confirm the account with `ssh -T git@THE_ALIAS` and inspect `git var GIT_AUTHOR_IDENT` before a commit. Use a separate signed-in browser profile for each member's real review. Switching a GitHub CLI login alone does not switch Git authorship.
 
-1. Review the [integration PR](https://github.com/execuu-tech/looply/pull/7), then branch from the agreed base. The original scaffold remains on its own PR.
-2. Complete the [student gateway](https://github.com/execuu-tech/looply/issues/8). Review [bottle verification](https://github.com/execuu-tech/looply/issues/11), [point reservations](https://github.com/execuu-tech/looply/issues/12), [instructor decisions](https://github.com/execuu-tech/looply/issues/13) and [shared state on classroom devices](https://github.com/execuu-tech/looply/issues/14) with their proposed owners.
-3. Run [multi-role acceptance and UAT](https://github.com/execuu-tech/looply/issues/9). Record actual decisions, results and defects.
-4. Complete the [release, archive and recording checks](https://github.com/execuu-tech/looply/issues/10) for December 12 at 11:59 PM Philippine time. Confirm the revised cutoff in each classroom.
+1. Review the [integration PR](https://github.com/execuu/looply/pull/7), then branch from the agreed base. The original scaffold remains on its own PR.
+2. Complete the [student gateway](https://github.com/execuu/looply/issues/8). Review [bottle verification](https://github.com/execuu/looply/issues/11), [point reservations](https://github.com/execuu/looply/issues/12), [instructor decisions](https://github.com/execuu/looply/issues/13) and [shared state on classroom devices](https://github.com/execuu/looply/issues/14) with their proposed owners.
+3. Run [multi-role acceptance and UAT](https://github.com/execuu/looply/issues/9). Record actual decisions, results and defects.
+4. Complete the [release, archive and recording checks](https://github.com/execuu/looply/issues/10) for December 12 at 11:59 PM Philippine time. Confirm the revised cutoff in each classroom.
 
-**Definition of done.** A feature meets its fit criterion, handles invalid and stale input, passes headless tests and Ruff in CI, works at phone and desktop sizes, and has genuine review from a teammate. Use Conventional Commits and feature PRs. Record each tested change and its evidence. Final tags `v1.0.0` and `ias-final` must identify the same accepted commit. The private repository currently uses manual review enforcement.
+**Definition of done.** A feature meets its fit criterion, handles invalid and stale input, passes headless tests and Ruff in CI, works at phone and desktop sizes, and has genuine review from a teammate. Use Conventional Commits and feature PRs. Record each tested change and its evidence. Final tags `v1.0.0` and `ias-final` must identify the same accepted commit. The project uses a teammate review before each merge.
 
 ## Credits, disclosure and limitations
 
