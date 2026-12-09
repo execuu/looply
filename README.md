@@ -36,7 +36,7 @@ These are the access rules the team will verify after connecting its gateway. On
 
 ## Download and install
 
-Open **Artifacts** in the [preview package run](https://github.com/execuu/looply/actions/runs/48352194661) while signed in to GitHub. The run identifies the tested source and contains the build and launch logs. Each download is a ZIP containing the payload and its `SHA256SUMS.txt`. Extract the ZIP first, then run `sha256sum -c SHA256SUMS.txt` in that folder. On macOS use `shasum -a 256 -c SHA256SUMS.txt`. On Windows use `Get-FileHash -Algorithm SHA256 .\looply-android.apk` and compare the whole hash. Final packages will be published on the [Releases page](https://github.com/execuu/looply/releases).
+Download the file for your device and `SHA256SUMS.txt` from the [0.1.0 preview release](https://github.com/execuu/looply/releases/tag/preview-0.1.0). On Linux, run `sha256sum -c --ignore-missing SHA256SUMS.txt` from the download folder. On macOS, run `shasum -a 256 FILENAME` and compare the complete digest with the matching line. On Windows PowerShell use `Get-FileHash -Algorithm SHA256 .\looply-android.apk`. The [native package run](https://github.com/execuu/looply/actions/runs/48352194661) provides the build and device logs. The final course release will appear on the [Releases page](https://github.com/execuu/looply/releases).
 
 - **Linux x86-64 desktop.** The native workflow targets Ubuntu 24.04 with a graphical session, GTK 3, libsecret and system graphics libraries. Extract `looply-linux-x64.tar.gz` into its own folder and run `./looply` there. Keep its accompanying directories together.
 - **Android.** Transfer the verified `looply-android.apk` to an Android 7.0 (API 24) or newer device, open it and follow the Android installer for that file. Enter the classroom HTTPS origin in Settings to use connected functions.
@@ -143,7 +143,7 @@ python scripts/build_host.py
 
 [Official-template manuscript draft](docs/CS3110_Team2_Capstone_Manuscript_DRAFT.pdf) · [Editable Word file](docs/CS3110_Team2_Capstone_Manuscript_DRAFT.docx) · [Requirements](docs/testing/requirements.csv) · [Acceptance cases](docs/testing/test_cases.csv) · [Open review issues](https://github.com/execuu/looply/issues?q=is%3Aissue+label%3Aself-review)
 
-The draft contains 38 requirements, five expanded use cases and the architecture and verification plans. No historical midterm SRS or LT5–7 files were available. The current tools are new implementations. The trace checker distinguishes proposed fit criteria from observed passes. The M2 team self-review, final UAT, release trace check and video presentation records are pending.
+The 42-page draft contains 38 requirements, five expanded use cases, a control-flow graph with three tested paths, and the current measurements. The editable Word file preserves the template styles. The PDF export uses Caladea for Cambria. No historical midterm SRS or LT5–7 files were available. The current tools are new implementations. The trace checker distinguishes proposed fit criteria from observed passes. The M2 team self-review, final UAT, release trace check and video presentation records are pending.
 
 Generate the four required SE evidence files from an activated shell on Linux. Use a disposable PostgreSQL test database for both pytest commands. The plain-text reports in [docs/evidence](docs/evidence/) are preview measurements.
 
@@ -171,7 +171,7 @@ python tools/trace_check.py docs/testing/requirements.csv docs/testing/test_case
 3. Run [multi-role acceptance and UAT](https://github.com/execuu/looply/issues/9). Record actual decisions, results and defects.
 4. Complete the [release, archive and recording checks](https://github.com/execuu/looply/issues/10) for December 12 at 11:59 PM Philippine time. Confirm the revised cutoff in each classroom.
 
-**Definition of done.** A feature meets its fit criterion, handles invalid and stale input, passes headless tests and Ruff in CI, works at phone and desktop sizes, and has genuine review from a teammate. Use Conventional Commits and feature PRs. Record each tested change and its evidence. Final tags `v1.0.0` and `ias-final` must identify the same accepted commit. The project uses a teammate review before each merge.
+**Definition of done.** A feature meets its fit criterion, handles invalid and stale input, passes headless tests and Ruff in CI, works at phone and desktop sizes, and has genuine review from a teammate. Use Conventional Commits and feature PRs. Record each tested change and its evidence. Final tags `v1.0.0` and `ias-final` must identify the same accepted commit. GitHub branch protection on `main` requires one approving review and the green `check` CI job under the normal merge workflow.
 
 ## Credits, disclosure and limitations
 
