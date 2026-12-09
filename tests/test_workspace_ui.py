@@ -27,6 +27,7 @@ def client(handler):
         "https://test.example?token=1",
         "https://test.example/path",
         "https://test.example:99999",
+        "https://test.example:0",
     ],
 )
 def test_rejects_unsafe_origin(address):
@@ -37,6 +38,27 @@ def test_rejects_unsafe_origin(address):
 def test_uses_validated_https_origin():
     assert clean_url("  https://test.example:9000/ ") == "https://test.example:9000"
     assert clean_url(" ") == ""
+
+
+@pytest.mark.parametrize(("response", "expected"), [
+    (httpx.Response(403, text="<html>access error</html>"), "Your account cannot"),
+    (httpx.Response(409, json={"detail": "The selected offer was updated."}), "selected offer"),
+    (httpx.Response(500, json={"error": "internal\ntrace"}), "could not complete"),
+    (httpx.Response(200, content=b"invalid-json"), "unreadable response"),
+    (httpx.Response(200, json=[]), "unexpected response"),
+])
+def test_service_translates_malformed_and_error_responses(response, expected):
+    api = client(lambda _: response)
+    with pytest.raises(ClientError, match=expected):
+        asyncio.run(api.send("GET", "/api/workspace"))
+
+
+def test_missing_server_and_empty_success():
+    with pytest.raises(ClientError, match="server address"):
+        asyncio.run(LooplyClient().send("GET", "/api/health"))
+    with pytest.raises(ClientError, match="server address"):
+        LooplyClient().configure("", "example")
+    assert asyncio.run(client(lambda _: httpx.Response(204)).send("POST", "/api/logout")) == {}
 
 
 @pytest.mark.parametrize("invalid", ["", "4.5", "-1", "0000000001", "NaN"])

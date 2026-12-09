@@ -6,6 +6,21 @@ from fastapi.testclient import TestClient
 from host import create_app
 
 
+def test_first_host_start_creates_nested_data_directory(tmp_path, monkeypatch):
+    import logging
+    import sys
+
+    import host
+
+    folder = tmp_path / "new-user" / "share"
+    monkeypatch.setenv("XDG_DATA_HOME", str(folder))
+    monkeypatch.setattr(sys, "argv", ["looply-host"])
+    monkeypatch.setattr(host.uvicorn, "run", lambda *args, **kwargs: None)
+    monkeypatch.setattr(logging, "basicConfig", lambda **kw: kw["handlers"][0].close())
+    host.run()
+    assert (folder / "looply" / "host.log").is_file()
+
+
 @pytest.fixture
 def client():
     with TestClient(create_app()) as app_client:

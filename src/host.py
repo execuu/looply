@@ -119,7 +119,7 @@ def run() -> None:
     if args.host not in {"127.0.0.1", "::1", "localhost"} and not args.certfile:
         parser.error("Supply a trusted TLS certificate and key to serve other devices.")
     root = Path(os.getenv("XDG_DATA_HOME") or Path.home() / ".local" / "share") / "looply"
-    root.mkdir(mode=0o700, exist_ok=True)
+    root.mkdir(mode=0o700, parents=True, exist_ok=True)
     logging.basicConfig(level=logging.INFO, handlers=[
         logging.handlers.RotatingFileHandler(root / "host.log", maxBytes=1_000_000, backupCount=2)
     ])
