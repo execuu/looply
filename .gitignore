@@ -1,0 +1,32 @@
+.venv/
+venv/
+env/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.jks
+*.keystore
+*.db
+*.log
+*.dump
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage*
+build/
+dist/
+*.apk
+*.aab
+.idea/
+.vscode/
+# Original classroom references stay in the local workspace.
+/*_instructions.docx
+/TEAM 2.docx
+/LOOPLY_Project_Blueprint.pdf
+
+.cache/
+supabase/.temp/
+/CS3110_Capstone_Manuscript_Template.docx

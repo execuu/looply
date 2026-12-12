@@ -1,0 +1,180 @@
+Combined project: CCCS 106 + CS 319 (IAS Track A)
+
+# LOOPLY
+
+**Recordings.** CCCS 106 walkthrough, CS 319 demonstration and CS 3110 engineering video are pending the reviewed final tag. The team will add the unlisted links, and the SE timestamps and presenters, in the post-tag README commit.
+
+LOOPLY is a bottle collection and academic incentive app for the College of Computer Studies at Camarines Sur Polytechnic Colleges. It connects the checker’s physical inspection, the student’s EcoPoint balance and the instructor’s decision in one record. The pilot awards one fictional EcoPoint per accepted bottle. An instructor applies an approved benefit in class and records completion. The project supports SDG 12 through recycling and SDG 4 through course participation.
+
+**IAS One-Sentence Test (acceptance target).** LOOPLY lets checkers verify students’ bottles, students redeem their own EcoPoints and assigned instructors apply course incentives while preventing unauthorized decisions and tracing each important action to a person.
+
+[Integrated preview and review](https://github.com/execuu/looply/pull/7) · [Revised blueprint and phased roadmap](docs/LOOPLY_Revised_Blueprint.pdf) · [Changes](CHANGELOG.md)
+
+## Try the preview
+
+Open **Overview**, enter 12 accepted bottles in the estimator and check that the estimate is 12 EcoPoints. The estimate never credits an account. Open **Collections** and **Incentives**, then change the theme and sort order in **Settings** and reopen the app. On the native clients, Settings also stores the classroom host address and its optional public CA certificate.
+
+The database layer supports saving, inspecting and correcting bottle hand-ins, crediting balances, managing course offers, submitting and deciding requests, manual application and persistent undo. A submission reserves the cost and stock, rejection releases them, and approval spends the reserved points once. Anonymous visitors can use the estimator. Protected screens require the team's Track A module. In its absence, health reports that accounts are unavailable and protected calls return HTTP 503. The source test below exercises the business cycle against a real disposable database.
+
+| Phone, 360 px | Desktop, 1280 px |
+| --- | --- |
+| ![Overview at phone width](docs/screenshots/phone.png) | ![Overview at desktop width](docs/screenshots/desktop.png) |
+
+## Roles and demo accounts
+
+These are the access rules the team will verify after connecting its gateway. Only fictional records belong in the demo.
+
+| Role | Username | Permitted activity |
+| --- | --- | --- |
+| Student | `leaf.student` | See personal collections and balance, browse eligible course offers and manage own requests. |
+| Checker | `fern.checker` | Record and verify a physical hand-in for an eligible student. |
+| Instructor | `reed.instructor` | Maintain own course offers, decide assigned requests and record manual application or correction. |
+| Administrator | `pine.admin` | Activate accounts and manage assignments and access. |
+| Auditor | `mint.auditor` | Inspect the permitted security history and integrity results. |
+
+`python scripts/seed_demo.py --list` lists the fictional identities. The full `python scripts/seed_demo.py` on the trusted host requires the team's `security.demo.ensure_demo_accounts` hook and a private database connection. These names do not currently have working passwords.
+
+## Download and install
+
+Download the file for your device and `SHA256SUMS.txt` from the [0.1.0 preview release](https://github.com/execuu/looply/releases/tag/preview-0.1.0). On Linux, run `sha256sum -c --ignore-missing SHA256SUMS.txt` from the download folder. On macOS, run `shasum -a 256 FILENAME` and compare the complete digest with the matching line. On Windows PowerShell use `Get-FileHash -Algorithm SHA256 .\looply-android.apk`. The [native package run](https://github.com/execuu/looply/actions/runs/48355502885) provides the build and device logs. The final course release will appear on the [Releases page](https://github.com/execuu/looply/releases).
+
+- **Linux x86-64 desktop.** The native workflow targets Ubuntu 24.04 with a graphical session, GTK 3, libsecret and system graphics libraries. Extract `looply-linux-x64.tar.gz` into its own folder and run `./looply` there. Keep its accompanying directories together.
+- **Android.** Transfer the verified `looply-android.apk` to an Android 7.0 (API 24) or newer device, open it and follow the Android installer for that file. Enter the classroom HTTPS origin in Settings to use connected functions.
+- **Browser and trusted host.** On Linux x86-64 extract `looply-host-linux-x64.tar.gz` and run `./looply-host/looply-host`. Open `http://127.0.0.1:8765/` on the same computer. A phone or second computer needs the classroom HTTPS configuration below. The host and both native clients bundle their Python runtime.
+
+## Run from source
+
+Check out the preview branch while it is under review. The evaluation branch after release is the tagged revision.
+
+```sh
+git clone --branch feat/workspace-integration https://github.com/execuu/looply.git
+cd looply
+```
+
+**Linux or macOS** (Python 3.12)
+
+```sh
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+cp .env.example .env
+python scripts/seed_demo.py --list
+python src/host.py
+```
+
+**Windows PowerShell** (Python 3.12)
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+Copy-Item .env.example .env
+python scripts/seed_demo.py --list
+python src/host.py
+```
+
+Visit `http://127.0.0.1:8765/`. To launch the desktop client from a second activated shell, run `flet run src/main.py`. The copied file is a reference for environment variable names. The host reads its process environment. Leave the sample settings unused for an offline client or browser preview. The packaged release targets are Linux and Android; Windows and macOS instructions cover source setup.
+
+### Classroom Wi-Fi
+
+On the laptop, replace the example IP below with the laptop’s current Wi-Fi IPv4 address. Keep the laptop awake and both devices on a network that permits peer connections.
+
+```sh
+lan_ip=192.168.1.42
+tls_dir="$HOME/.local/share/looply-host/tls"
+python scripts/classroom_tls.py "$lan_ip"
+openssl x509 -in "$tls_dir/classroom-ca.crt" -noout -fingerprint -sha256
+python src/host.py --host "$lan_ip" --port 8765 \
+  --certfile "$tls_dir/host-$lan_ip.crt" --keyfile "$tls_dir/host-$lan_ip.key"
+```
+
+The packaged host accepts the same arguments. Give participants only the public `classroom-ca.crt` and confirm its fingerprint with the laptop operator. On Android or Linux native, use **Settings → HTTPS server address** (in this example, `https://192.168.1.42:8765`) and paste the full public PEM certificate. For phone or desktop browsers, trust the classroom CA through the device’s certificate settings, then open that origin. A publicly trusted HTTPS host needs no additional classroom CA. Browser sessions use the host they opened.
+
+## Architecture, shared state and storage
+
+```mermaid
+flowchart LR
+    V["Flet views · desktop / Android / browser"] --> VM["Observable Workspace ViewModel"]
+    VM --> C["Service client"]
+    C --> H["FastAPI routes on trusted laptop"]
+    H --> G["Team Track A gateway"]
+    G --> B["Business command dispatcher"]
+    B --> R["PostgreSQL repository"]
+    R --> DB[("Private looply schema on Supabase")]
+```
+
+**State integration option.** `src/views/` renders the workspace. The Flet-free `src/viewmodels/` publishes changes to subscribed views, validates transitions, derives counters and manages client preferences. `src/services/client.py` translates transport errors and sends retriable submissions. Browser sessions use an in-process transport to the same FastAPI routes. `src/data/` owns the parameterized queries, compensating entries and consistency checks. Persisted versions prevent stale edits. The host refreshes connected views through client polling.
+
+**Student integration point.** `src/host.py` loads `security.gateway.create_gateway()` from the host source tree. The expected calls live in [the interface](src/services/contracts.py). The gateway supplies the authorized actor, scope and transaction to [the business dispatcher](src/services/business.py). The seed script uses the real identities the team provisions. The gateway, IAS documents and personal development logs remain with the students under the combined guide.
+
+**Data and privacy.** The private project uses Supabase PostgreSQL in Seoul (`ap-northeast-2`). Its `looply` schema stores fictional submissions, offers, requests, ledger entries, undo history and create receipts. All six tables have forced RLS. The dedicated server-side `looply_app` role receives table-specific grants. The Supabase API roles lack schema usage. Final account, audit and encrypted-field storage are part of the student work. The desktop and APK only need the public host origin and optional public CA. Secrets and real student grades do not belong in the client, repository or screenshots.
+
+The operator keeps `LOOPLY_DATABASE_URL` in a private host environment file outside the checkout. A fake example is in [.env.example](.env.example). On this Linux host, the file is `~/.local/share/looply-host/database.env`, mode 0600. Load it in the host shell before starting the service:
+
+```sh
+set -a
+. "$HOME/.local/share/looply-host/database.env"
+set +a
+```
+
+On a **new empty database**, the administrator creates a dedicated `looply_app` login with no superuser, role creation, database creation or RLS-bypass privilege, then runs [schema.sql](src/data/schema.sql) followed by [runtime_grants.sql](src/data/runtime_grants.sql) as schema owner. The team project is already provisioned. The host logs to `$XDG_DATA_HOME/looply/host.log` (default `~/.local/share/looply/`). Native diagnostic logs are `looply.log` in the Flet application-data folder or OS user-data directory. Configuration and diagnostic messages exclude credentials and record contents. [Database recovery evidence](docs/evidence/database-recovery.txt)
+
+## Verification and package builds
+
+Activate the development environment. On Linux or macOS, install the PostgreSQL server tools (`initdb`, `pg_ctl`, `psql`, `createdb`) and run the suite as an ordinary user. The helper creates a private temporary cluster and removes it after testing. CI provisions PostgreSQL 17 separately. Bare pytest without a test database skips database integration tests.
+
+```sh
+ruff check .
+bash tests/run_postgres.sh -q
+bash tests/run_postgres.sh -q tests/test_business_repository.py::test_command_flow_from_checker_to_instructor
+bandit -r src -f txt -o security/bandit_report.txt
+pip-audit -r requirements.txt
+```
+
+For reproducible native builds on an Ubuntu 24.04 x86-64 runner, the [workflow](.github/workflows/packages.yml) lists the exact system dependencies, Flutter 3.44.8 and Android toolchain setup. From the project root run:
+
+```sh
+flet build linux --yes --no-rich-output
+flet build apk --yes --no-rich-output
+python scripts/build_host.py
+```
+
+## Software Engineering (CS 3110)
+
+[Official-template manuscript draft](docs/CS3110_Team2_Capstone_Manuscript_DRAFT.pdf) · [Editable Word file](docs/CS3110_Team2_Capstone_Manuscript_DRAFT.docx) · [Requirements](docs/testing/requirements.csv) · [Acceptance cases](docs/testing/test_cases.csv) · [Open review issues](https://github.com/execuu/looply/issues?q=is%3Aissue+label%3Aself-review)
+
+The 42-page draft contains 38 requirements, five expanded use cases, a control-flow graph with three tested paths, and the current measurements. The editable Word file preserves the template styles. The PDF export uses Caladea for Cambria. No historical midterm SRS or LT5–7 files were available. The current tools are new implementations. The trace checker distinguishes proposed fit criteria from observed passes. The M2 team self-review, final UAT, release trace check and video presentation records are pending.
+
+Generate the four required SE evidence files from an activated shell on Linux. Use a disposable PostgreSQL test database for both pytest commands. The plain-text reports in [docs/evidence](docs/evidence/) are preview measurements.
+
+```sh
+bash tests/run_postgres.sh -q > docs/evidence/pytest.txt
+bash tests/run_postgres.sh -q --cov=src --cov-branch --cov-report=
+python -m coverage report --include='src/viewmodels/*,src/services/*' -m > docs/evidence/coverage.txt
+python -m coverage json --include='src/viewmodels/*,src/services/*' -o - | python -c 'import json,sys; t=json.load(sys.stdin)["totals"]; print("Branches: {covered_branches}/{num_branches} ({percent_branches_covered:.1f}%)".format(**t))' >> docs/evidence/coverage.txt
+python tools/check_layers.py src > docs/evidence/check_layers.txt
+python tools/trace_check.py docs/testing/requirements.csv docs/testing/test_cases.csv > docs/evidence/trace_check.txt
+```
+
+## Team, Git workflow and next milestones
+
+| Proposed owner | Feature branch | Work to review | Proposed reviewer |
+| --- | --- | --- | --- |
+| Ronnith S. Gornal | `feat/accounts-and-access` | Accounts, permissions and team-written access services | Martinez |
+| John Benedict A. Martinez | `feat/bottle-verification` | Bottle collection, verification and EcoPoints | Rocil |
+| Dane Jesimiell B. Rocil | `feat/academic-incentives` | Incentives, requests and instructor decisions | Gornal |
+
+[Shared-device Git setup and commands](docs/Shared_Device_Git.md). [Team delivery board](https://github.com/users/execuu/projects/1). The original development commits were made under `execuu-tech`. The grading repository and migration are under `execuu`. The preserved author fields show who made the original commits. On a shared device, use one clone and one SSH identity per actual contributor. In each member’s clone set `git config --local user.name` and `git config --local user.email` to their name and GitHub-verified email. Point its origin at the corresponding SSH host alias. Confirm the account with `ssh -T git@THE_ALIAS` and inspect `git var GIT_AUTHOR_IDENT` before a commit. Use a separate signed-in browser profile for each member's real review. Switching a GitHub CLI login alone does not switch Git authorship.
+
+1. Review the [integration PR](https://github.com/execuu/looply/pull/7), then branch from the agreed base. The original scaffold remains on its own PR.
+2. Complete the [student gateway](https://github.com/execuu/looply/issues/8). Review [bottle verification](https://github.com/execuu/looply/issues/11), [point reservations](https://github.com/execuu/looply/issues/12), [instructor decisions](https://github.com/execuu/looply/issues/13) and [shared state on classroom devices](https://github.com/execuu/looply/issues/14) with their proposed owners.
+3. Run [multi-role acceptance and UAT](https://github.com/execuu/looply/issues/9). Record actual decisions, results and defects.
+4. Complete the [release, archive and recording checks](https://github.com/execuu/looply/issues/10) for December 12 at 11:59 PM Philippine time. Confirm the revised cutoff in each classroom.
+
+**Definition of done.** A feature meets its fit criterion, handles invalid and stale input, passes headless tests and Ruff in CI, works at phone and desktop sizes, and has genuine review from a teammate. Use Conventional Commits and feature PRs. Record each tested change and its evidence. Final tags `v1.0.0` and `ias-final` must identify the same accepted commit. GitHub branch protection on `main` requires one approving review and the green `check` CI job under the normal merge workflow.
+
+## Credits, disclosure and limitations
+
+[Project license](LICENSE) · [Dependency and asset credits](docs/THIRD_PARTY.md). OpenAI Codex helped draft the general app, business database and tests, packaging, revised blueprint, manuscript draft and this README. Automated checks, PostgreSQL restore verification and preview package checks are recorded here and in CI. Each student remains responsible for verifying, disclosing and explaining their actual work. The combined guide calls for the team-authored contribution statement at `docs/contribution_and_ai_statement.md`; it is pending.
+
+The estimator, preferences and navigation are available for preview. Completing a recorded transaction through signed-in screens depends on the team’s Track A code. Physical classroom network testing, participant feedback, peer exchange, real member reviews, security evidence and all three recordings are outstanding. The preview does not update an LMS or a real student's grades.
