@@ -63,6 +63,10 @@ jobs:
       - name: Install Linux packaging and acceptance dependencies
         if: matrix.target == 'linux'
         run: |
+          # The hosted image ships a Microsoft apt feed that can return 403 and
+          # abort apt-get update. LOOPLY needs no Microsoft packages, so drop it.
+          sudo find /etc/apt/sources.list.d -maxdepth 1 -type f \
+            \( -iname '*microsoft*' -o -iname '*azure*' \) -delete
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends clang cmake ninja-build pkg-config libgtk-3-dev libsecret-1-dev liblzma-dev libstdc++-12-dev libasound2-dev libmpv-dev llvm lld xvfb xauth imagemagick tesseract-ocr tesseract-ocr-eng libgl1-mesa-dri
           python -m pip install -r requirements.txt
@@ -190,6 +194,8 @@ jobs:
         run: sha256sum -c SHA256SUMS.txt
       - name: Configure Android emulator acceleration
         run: |
+          sudo find /etc/apt/sources.list.d -maxdepth 1 -type f \
+            \( -iname '*microsoft*' -o -iname '*azure*' \) -delete
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng
           test -c /dev/kvm
