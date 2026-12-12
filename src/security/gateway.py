@@ -333,10 +333,21 @@ class DemoGateway:
         undo = []
         try:
             for change in self._method(store, "list_changes")(account_id):
+                kind = str(change.get("kind") or "")
+                action = str(change.get("action") or "")
+                requires = False
+                if kind == "request" and action == "transition":
+                    try:
+                        current = self._record(store, "request", change.get("record_id"))
+                        requires = current.get("status") == "applied"
+                    except ServiceFailure:
+                        requires = False
                 undo.append(
                     {
                         "id": change.get("undo_id") or change.get("id"),
-                        "label": str(change.get("action") or "change").replace("_", " ").title(),
+                        "label": action.replace("_", " ").title() or "Change",
+                        "kind": kind or "request",
+                        "requires_external_reversal": requires,
                     }
                 )
         except ServiceFailure:
