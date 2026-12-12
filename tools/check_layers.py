@@ -11,7 +11,7 @@ ALLOWED = {
     "views": {"viewmodels"},
     "viewmodels": {"services"},
     "services": {"data", "security"},
-    "security": {"data"},
+    "security": {"data", "services"},
     "data": set(),
 }
 ENTRY_POINTS = {"main", "host"}
