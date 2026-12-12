@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Persisted theme, sort and filter separately for each workspace account and host. Guest preferences survive sign-out.
+- Added enrolled student references, a portable Supabase schema and seed, and a tested upgrade from the published preview. Verified backup/restore with all seven business tables populated.
+- Added the application icon, a source-archive verifier, and course delivery, release and maintenance records.
+
 ## 0.1.0 preview · 10 December 2026
 
 - Added the Flet overview, bottle estimator, collections, course incentives, settings and access-dependent workspace screens on Linux, Android and browsers.

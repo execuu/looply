@@ -1,7 +1,7 @@
 # LOOPLY | Revised project blueprint
 
 Team 2 • Application Development, Software Engineering, and Information Assurance and Security  
-Working baseline • 9 December 2026 • Release target v1.0.0
+Working baseline • 10 December 2026 • Release target v1.0.0
 
 ## 1. The product the team will demonstrate
 
@@ -41,7 +41,7 @@ A CCS student brings plastic bottles to a collection point. An authorized checke
 
 **Feature owners.** Ronnith S. Gornal owns accounts and access, reviewed by John Benedict A. Martinez. Martinez owns collection verification and EcoPoints, reviewed by Dane Jesimiell B. Rocil. Rocil owns course incentives and decisions, reviewed by Gornal. All three own their tests, evidence and narration. Agree separately which member performs the team-leader upload.
 
-**Branches.** Start with chore/project-scaffold and docs/project-blueprint, then build/android-linux. Deliver feat/accounts-and-access, feat/bottle-verification and feat/academic-incentives in small reviewable increments. Integrate feat/state-and-undo and feat/admin-and-audit. Finish on test/release-acceptance, docs/capstone-manuscript and chore/release-1.0.0. Merge reviewed PRs with green CI into main. Record work, estimates, elapsed effort, peer notes and defects as they occur.
+**Branches.** Review the integrated preview in PR #7. The preference and business database updates are in #16 and #17. Gornal works in feat/accounts-and-access, Martinez in feat/collections-acceptance and Rocil in feat/instructor-acceptance. Use test/release-acceptance for classroom evidence, docs/final-capstone for the official manuscript and chore/release-1.0.0 for the reviewed release. The detailed assignments, handoffs and commands are in docs/planning/delivery.md.
 
 **Definition of done.** Validate the feature against its stated fit criterion. Review the relevant allowed and denied paths, persistence and undo. Run headless tests and Ruff, check responsive states and connect the requirement to its actual code, test and PR. Update the board and release checklist from observed results.
 
@@ -49,11 +49,11 @@ A CCS student brings plastic bottles to a collection point. An authorized checke
 
 **Dec 9–10 • Establish the baseline.** Freeze the five actors and course incentive rules. Verify environment, dependency pins, package entry point, three distinct Git identities, repository visibility and the ability to build one small native application. Check laptop/LAN routing with synthetic fixtures. The team reports no midterm SRS or LT5–7 records. Ask the instructor how to document the gap and keep new evidence from its actual date. Book three representative UAT participants and a peer team.
 
-**Dec 10–11 • Integrate a complete use case.** Build protected access and linked CRUD first. Connect verification, credit, reservation, decision and external-application status. Exercise correct and incorrect quantities, insufficient points, a stale decision, instructor ownership and duplicate submissions. Finish persistent undo, shared state, preferences, the summary table and responsive views. Check the team's security gate early enough to fix findings.
+**Dec 10 • Integrate a complete use case.** Build protected access and linked CRUD first. Connect verification, credit, reservation, decision and external-application status. Exercise correct and incorrect quantities, insufficient points, a stale decision, instructor ownership and duplicate submissions. Finish persistent undo, shared state, preferences, the summary table and responsive views. Check the team's security gate early enough to fix findings.
 
-**Dec 11–12 • Verify the release candidate.** Run at least 15 headless pytest tests and collect coverage and clean Ruff/CI results. The CS 3110 template targets at least 80% branch coverage in viewmodels/services. Record actual manual results, elapsed estimates, UAT tasks and comments from three representative users and the peer exchange. Verify real clean Linux and Android installs, same-network browser access, persistence, logs, secure failure and recovery. Inspect every release document on export.
+**Dec 10–12 • Verify the release candidate.** Run at least 15 headless pytest tests and collect coverage and clean Ruff/CI results. The CS 3110 template targets at least 80% branch coverage in viewmodels/services. Record actual manual results, elapsed estimates, UAT tasks and comments from three representative users and the peer exchange. Verify real clean Linux and Android installs, same-network browser access, persistence, logs, secure failure and recovery. Inspect every release document on export.
 
-**Dec 12 • Package and submit.** Work toward the team's reported deadline of Dec 12 at 11:59 PM Philippine time. The supplied LMS exports show Dec 10 with a Dec 11 hard cutoff. Check that the revised deadline and an open submission channel are visible to the team. Prioritize the end-to-end workflow and evidence on the critical path. Record unfinished checks by name.
+**Classroom deadlines.** HabiCode shows CS 3110 due Thursday, December 10 at 11:59 PM, with a Friday, December 11 cutoff. CCCS 106 and CS 319 both close Saturday, December 12 at 11:59 PM Philippine time. Prioritize the SE manuscript, video and upload today. Request instructor direction on any dependency that affects the earlier submission.
 
 ## 6. Course deliverables at the final tag
 

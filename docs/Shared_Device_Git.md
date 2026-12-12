@@ -4,13 +4,13 @@ Use one clone per person. A clone remembers the Git author and SSH alias, so rou
 
 ## Already configured on the grading laptop
 
-| Member / account | Local folder under the appdev directory | Starting branch |
+| Member / account | Local folder under the appdev directory | Working branch |
 | --- | --- | --- |
-| John Benedict A. Martinez · `execuu` | `final-proj` | `feat/workspace-integration` |
+| John Benedict A. Martinez · `execuu` | `final-proj` | `docs/final-capstone` (roadmap and manuscript) |
 | Ronnith S. Gornal · `ronndc` | `looply-gornal` | `feat/accounts-and-access` |
 | Dane Jesimiell B. Rocil · `Dane-15` | `looply-rocil` | `feat/instructor-acceptance` |
 
-The grading repository lists both teammates with write access. Each member clone uses its own SSH identity, repository-local Git name and GitHub noreply address. In the correct folder, use `git status --short --branch`, `git var GIT_AUTHOR_IDENT` and `git remote get-url --push origin` before starting. The member branches begin at the integrated preview. Push them after the named member has made a real change. For PRs and approvals, use that person's signed-in browser profile. SSH authentication for Git and the browser account are separate.
+The grading repository lists both teammates with write access. Each member clone uses its own SSH identity, repository-local Git name and GitHub noreply address. In the correct folder, use `git status --short --branch`, `git var GIT_AUTHOR_IDENT` and `git remote get-url --push origin` before starting. The member branches begin at the integrated preview. Python 3.12 environments with the pinned dependencies are installed in each teammate clone. Each passed all 96 baseline tests. Push them after the named member has made a real change. For PRs and approvals, use that person's signed-in browser profile. SSH authentication for Git and the browser account are separate.
 
 ## Setting up a different laptop
 
@@ -41,26 +41,35 @@ The grading repository lists both teammates with write access. Each member clone
    git remote get-url --push origin
    ```
 
-   Rocil follows the same steps in `looply-rocil` using the corresponding alias, name and verified address. Keep the owner’s existing checkout for the scaffold, integration and Martinez’s work.
+   Rocil follows the same steps in `looply-rocil` using the corresponding alias, name and verified address. Keep the owner’s existing checkout for Martinez’s work. The scoped branch for each affected feature appears in the delivery roadmap.
 
 ## Each feature
 
-Until the integrated preview is reviewed, `main` contains the starting point. To work on top of the preview before it merges, fetch it and branch from `origin/feat/workspace-integration`. Set the PR base to `feat/workspace-integration` as well. After the preview merges, new branches and PRs should start from updated `main`.
+Dane reviews #7 at the preview commit before any branch update. After it merges, Gornal and Rocil use their **existing** feature branches in their own clones. Run the following in the correct member folder. Start with a clean working tree. A branch with new local work may need an ordinary reviewed merge from main.
 
 ```sh
-git fetch origin
-git switch -c feat/accounts-and-access origin/feat/workspace-integration
+git status --short --branch
 git var GIT_AUTHOR_IDENT
-# Work on the assigned change in this clone, then review the actual files.
-git status --short
-git diff
+git remote get-url --push origin
+git fetch origin
+git merge --ff-only origin/main
+source .venv/bin/activate
+ruff check .
+bash tests/run_postgres.sh -q
+```
+
+Implement the assigned change. Stage specific new files and inspect the patch to existing files. Write a Conventional Commit subject that describes the result.
+
+```sh
 git add -p
-git diff --cached
-git commit -m "feat(accounts): describe the verified change"
+# Stage each intended new file by path.
+git diff --cached --stat
+git diff --cached --check
+git commit
 git push -u origin HEAD
 ```
 
-Use the owner’s clone for `feat/bottle-verification` and Rocil’s clone for `feat/academic-incentives` when those branch names are available. Check `git branch -r` and choose a narrower feature branch if the planned name already exists. For new files, stage the intended file paths explicitly. Open the PR in the author’s browser profile. The assigned reviewer opens the PR in their own profile, runs the affected checks, and records their actual findings. Merge once CI and the genuine review pass. Do not merge the scaffold and integration PRs blindly; their feature histories overlap. The integrated PR lists the related milestones.
+Each author opens a PR from the pushed branch to updated main in their own signed-in profile. Ronn’s reviewer is Martinez. Dane’s reviewer is Ronn. Dane reviews Martinez’s work. The reviewer runs the affected checks and records their own findings. Merge with the passing check and approval required by the repository. For the existing staged PRs, keep each parent branch until the next PR points to main. The older #1–6 milestone commits already belong to the history of #7. [Complete branch sequence and assignments](planning/delivery.md)
 
 ## Before handing over the laptop
 
