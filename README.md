@@ -10,11 +10,21 @@ LOOPLY is a bottle collection and academic incentive app for the College of Comp
 
 [Integrated preview and review](https://github.com/execuu/looply/pull/7) · [Team implementation roadmap](docs/planning/delivery.md) · [Revised blueprint](docs/LOOPLY_Revised_Blueprint.pdf) · [Changes](CHANGELOG.md)
 
-## Try the preview
+## Try the offline demo
+
+The packaged app can run without PostgreSQL or a private server. The Path A demo uses a local SQLite database in the user data folder:
+
+```sh
+export LOOPLY_DEMO=1
+export LOOPLY_DEMO_PASSWORD='choose-a-fictional-demo-password'
+python src/host.py
+```
+
+Open `http://127.0.0.1:8765/`. The first run creates `looply-demo.db`, seeds the five fictional accounts and a small set of sample records. The password is read from `LOOPLY_DEMO_PASSWORD`; it is never committed. The demo accounts are `leaf.student`, `fern.checker`, `reed.instructor`, `pine.admin` and `mint.auditor`.
 
 Open **Overview**, enter 12 accepted bottles in the estimator and check that the estimate is 12 EcoPoints. The estimate never credits an account. Open **Collections** and **Incentives**, then change the theme and sort order in **Settings** and reopen the app. On the native clients, Settings also stores the classroom host address and its optional public CA certificate. Guest display choices stay on the device. After sign-in, theme, order and filter use the stable opaque `account_id` returned by the workspace and are stored separately for each account and host. The client stores no session credential in preferences.
 
-The database layer supports saving, inspecting and correcting bottle hand-ins, crediting balances, managing course offers, submitting and deciding requests, manual application and persistent undo. A submission reserves the cost and stock, rejection releases them, and approval spends the reserved points once. Anonymous visitors can use the estimator. Protected screens require the team's Track A module. In its absence, health reports that accounts are unavailable and protected calls return HTTP 503. The source test below exercises the business cycle against a real disposable database.
+The database layer supports saving, inspecting and correcting bottle hand-ins, crediting balances, managing course offers, submitting and deciding requests, manual application and persistent undo. A submission reserves the cost and stock, rejection releases them, and approval spends the reserved points once. Anonymous visitors can use the estimator. The offline gateway enforces the role permissions in the table below; the connected PostgreSQL profile still requires the team's student-owned security module. The source tests exercise the business cycle against a real disposable database and the complete offline checker → student → instructor cycle against SQLite.
 
 | Phone, 360 px | Desktop, 1280 px |
 | --- | --- |
@@ -22,7 +32,7 @@ The database layer supports saving, inspecting and correcting bottle hand-ins, c
 
 ## Roles and demo accounts
 
-These are the access rules the team will verify after connecting its gateway. Only fictional records belong in the demo.
+These are the access rules the offline demo gateway enforces. Only fictional records belong in the demo.
 
 | Role | Username | Permitted activity |
 | --- | --- | --- |
@@ -32,7 +42,7 @@ These are the access rules the team will verify after connecting its gateway. On
 | Administrator | `pine.admin` | Activate accounts and manage assignments and access. |
 | Auditor | `mint.auditor` | Inspect the permitted security history and integrity results. |
 
-`python scripts/seed_demo.py --list` lists the fictional identities. The full `python scripts/seed_demo.py` on the trusted host requires the team's `security.demo.ensure_demo_accounts` hook and a private database connection. These names do not currently have working passwords.
+`python scripts/seed_demo.py --list` lists the fictional identities. The offline demo reads the shared fictional password from `LOOPLY_DEMO_PASSWORD`. `python scripts/seed_demo.py --local` seeds the same SQLite profile with sample business records; it is safe to run twice. The connected PostgreSQL profile still requires the team's private database connection and the student-owned security module.
 
 ## Download and install
 
@@ -44,10 +54,10 @@ Download the file for your device and `SHA256SUMS.txt` from the [0.1.0 preview r
 
 ## Run from source
 
-Check out the preview branch while it is under review. The evaluation branch after release is the tagged revision.
+Clone `main` or check out the final release tag after it is published.
 
 ```sh
-git clone --branch feat/workspace-integration https://github.com/execuu/looply.git
+git clone https://github.com/execuu/looply.git
 cd looply
 ```
 
@@ -70,6 +80,24 @@ py -3.12 -m venv .venv
 python -m pip install -r requirements.txt
 Copy-Item .env.example .env
 python scripts/seed_demo.py --list
+python src/host.py
+```
+
+For the offline demo, start the host with the local SQLite profile instead of the PostgreSQL settings:
+
+```sh
+export LOOPLY_DEMO=1
+export LOOPLY_DEMO_PASSWORD='choose-a-fictional-demo-password'
+python scripts/seed_demo.py --local   # optional; the gateway also seeds on first run
+python src/host.py
+```
+
+On Windows PowerShell:
+
+```powershell
+$env:LOOPLY_DEMO = "1"
+$env:LOOPLY_DEMO_PASSWORD = "choose-a-fictional-demo-password"
+python scripts/seed_demo.py --local
 python src/host.py
 ```
 
@@ -97,17 +125,20 @@ flowchart LR
     V["Flet views · desktop / Android / browser"] --> VM["Observable Workspace ViewModel"]
     VM --> C["Service client"]
     C --> H["FastAPI routes on trusted laptop"]
-    H --> G["Team Track A gateway"]
+    H --> G["Trusted gateway"]
     G --> B["Business command dispatcher"]
-    B --> R["PostgreSQL repository"]
-    R --> DB[("Private looply schema on Supabase")]
+    B --> R["Repository adapter"]
+    R --> DB[("PostgreSQL looply schema")]
+    R --> SQ[("SQLite demo database")]
 ```
 
 **State integration option.** `src/views/` renders the workspace. The Flet-free `src/viewmodels/` publishes changes to subscribed views, validates transitions, derives counters and manages client preferences. `src/services/client.py` translates transport errors and sends retriable submissions. Browser sessions use an in-process transport to the same FastAPI routes. `src/data/` owns the parameterized queries, compensating entries and consistency checks. Persisted versions prevent stale edits. The host refreshes connected views through client polling.
 
-**Student integration point.** `src/host.py` loads `security.gateway.create_gateway()` from the host source tree. The expected calls live in [the interface](src/services/contracts.py). The gateway supplies the authorized actor, scope and transaction to [the business dispatcher](src/services/business.py). The seed script uses the real identities the team provisions. The gateway, IAS documents and personal development logs remain with the students under the combined guide.
+**Offline demo profile.** `security.gateway.create_gateway()` selects the SQLite repository when `LOOPLY_DEMO=1` or when no `LOOPLY_DATABASE_URL` is configured. It seeds fictional accounts on first run, hashes passwords with PBKDF2, stores only session-token digests, and enforces the role capabilities in the table above. `src/host.py` still loads the gateway through the fixed [interface](src/services/contracts.py), and [the business dispatcher](src/services/business.py) calls the repository by method name so the SQLite and PostgreSQL adapters share the same command validation. The connected PostgreSQL profile remains available for the classroom host.
 
 **Data and privacy.** The private project uses Supabase PostgreSQL in Seoul (`ap-northeast-2`). Its `looply` schema stores fictional submissions, offers, requests, ledger entries, undo history and create receipts. The table of enrolled recycling students links collections, requests and ledger entries to a valid student. All seven tables have forced RLS. The dedicated server-side `looply_app` role receives table-specific grants. The Supabase API roles lack schema usage. Final account, audit and encrypted-field storage are part of the student work. The desktop and APK only need the public host origin and optional public CA. Secrets and real student grades do not belong in the client, repository or screenshots.
+
+The offline demo stores only fictional records in `$XDG_DATA_HOME/looply/looply-demo.db` (or the OS user-data folder, such as `%LOCALAPPDATA%\LOOPLY` on Windows or `~/Library/Application Support/LOOPLY` on macOS). Delete that file to reset the demo. It contains no real student data.
 
 The operator keeps `LOOPLY_DATABASE_URL` in a private host environment file outside the checkout. A fake example is in [.env.example](.env.example). On this Linux host, the file is `~/.local/share/looply-host/database.env`, mode 0600. Load it in the host shell before starting the service:
 
@@ -177,6 +208,6 @@ python tools/trace_check.py docs/testing/requirements.csv docs/testing/test_case
 
 ## Credits, disclosure and limitations
 
-[Project license](LICENSE) · [Dependency and asset credits](docs/THIRD_PARTY.md). OpenAI Codex helped draft the general app, business database and tests, packaging, revised blueprint, manuscript draft and this README. Automated checks, PostgreSQL restore verification and preview package checks are recorded here and in CI. Each student remains responsible for verifying, disclosing and explaining their actual work. The combined guide calls for the team-authored contribution statement at `docs/contribution_and_ai_statement.md`; it is pending.
+[Project license](LICENSE) · [Dependency and asset credits](docs/THIRD_PARTY.md) · [Contribution and AI-use statement](docs/contribution_and_ai_statement.md). OpenAI Codex and OpenCode helped draft parts of the app, business database, tests, packaging, demo gateway, instructor console, blueprint, manuscript draft and this README. The statement lists each tool, the member who used it and how the result was verified. Each student remains responsible for explaining their actual work.
 
-The estimator, preferences and navigation are available for preview. Completing a recorded transaction through signed-in screens depends on the team’s Track A code. Physical classroom network testing, participant feedback, peer exchange, real member reviews, security evidence and all three recordings are outstanding. The preview does not update an LMS or a real student's grades.
+The offline demo supports signed-in checker, student, instructor, administrator and auditor transactions. The connected PostgreSQL profile still depends on the student-owned security module. Three-user UAT, the eight IAS documents, the RBAC gate evidence and all three recordings remain outstanding. The project does not update an LMS or a real student's grades.
