@@ -68,6 +68,28 @@ def test_repository_write_requires_service_actor():
         BusinessRepository(None).create_submission("fake", 4)
 
 
+def test_command_dispatch_uses_repository_methods():
+    """The dispatcher resolves same-named methods so the offline repository can implement them."""
+
+    class FakeRepository:
+        def update_submission(self, id, version, quantity):
+            return {"id": id, "version": version + 1, "undo_id": None, "quantity": quantity}
+
+        def transition_request(self, id, version, target):
+            return {"id": id, "version": version + 1, "undo_id": None, "target": target}
+
+    repository = FakeRepository()
+    assert apply_business_command(
+        repository, "submission.update", {"id": 7, "version": 1, "quantity": 3}
+    ) == {"id": 7, "version": 2, "undo_id": None, "quantity": 3}
+    assert apply_business_command(
+        repository, "request.transition", {"id": 9, "version": 2, "target": "approved"}
+    ) == {"id": 9, "version": 3, "undo_id": None, "target": "approved"}
+
+    with pytest.raises(BusinessError, match="Unknown business command"):
+        apply_business_command(object(), "submission.update", {"id": 7, "version": 1, "quantity": 3})
+
+
 def test_inspection_partial_rejection_retry_and_compensation(repo):
     """Inspection, duplicate attempts, rejection and compensation yield the expected ledger."""
     row = repo.create_submission("demo-a", 25)
