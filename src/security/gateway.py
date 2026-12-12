@@ -555,7 +555,13 @@ class DemoGateway:
         for username, display, role in DEMO_ACCOUNTS:
             row = self._account_by_username(username)
             if row:
-                created[username] = _account_id(row)
+                account_id = _account_id(row)
+                if not row.get("password_hash"):
+                    self._method(self._repo(None), "set_password_hash")(
+                        account_id, auth.hash_password(password)
+                    )
+                self._method(self._repo(None), "assign_role")(account_id, role)
+                created[username] = account_id
                 continue
             account_id = str(uuid4())
             self._method(self._repo(None), "create_account")(
