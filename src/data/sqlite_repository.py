@@ -14,6 +14,7 @@ REQUEST_TRANSITIONS = {
     "approved": {"applied"},
 }
 RESERVED = {"submitted", "approved", "applied"}
+ACCOUNT_STATUSES = {"pending", "active", "disabled"}
 
 
 def _integer(value, label, minimum, maximum):
@@ -72,11 +73,6 @@ class SQLiteBusinessRepository:
             self.connection.execute("BEGIN IMMEDIATE")
         try:
             yield self.connection
-        except sqlite3.IntegrityError as exc:
-            self._finish(nested, rollback=True)
-            if "FOREIGN KEY constraint failed" in str(exc):
-                raise BusinessError("Select an enrolled recycling student.") from exc
-            raise
         except BaseException:
             self._finish(nested, rollback=True)
             raise
@@ -99,6 +95,17 @@ class SQLiteBusinessRepository:
         """Group each business command atomically under the service's actor."""
         if self.actor_id is None:
             raise BusinessError("A service actor is required.")
+        try:
+            with self._transaction() as cursor:
+                yield cursor
+        except sqlite3.IntegrityError as exc:
+            if "FOREIGN KEY constraint failed" in str(exc):
+                raise BusinessError("Select an enrolled recycling student.") from exc
+            raise
+
+    @contextmanager
+    def _store(self):
+        """Group one storage change without requiring a signed-in business actor."""
         with self._transaction() as cursor:
             yield cursor
 
@@ -364,17 +371,9 @@ class SQLiteBusinessRepository:
         self, title, course, cost, quiz_points, stock, *, minimum_bottles=0, instructor_id=None
     ):
         """Create an offering with a service-supplied instructor association."""
+        fields = self._offer_values(title, course, cost, quiz_points, stock, minimum_bottles)
         with self._write() as cursor:
-            return self._insert_incentive(
-                cursor,
-                title,
-                course,
-                cost,
-                quiz_points,
-                stock,
-                minimum_bottles,
-                instructor_id=instructor_id,
-            )
+            return self._insert_incentive(cursor, instructor_id=instructor_id, **fields)
 
     def update_incentive(
         self, id, version, title, course, cost, quiz_points, stock, *, minimum_bottles=None
@@ -626,3 +625,177 @@ class SQLiteBusinessRepository:
                 (self.actor_id, change["undo_id"]),
             )
             return _receipt(updated)
+
+    @staticmethod
+    def _account_status(status):
+        """Validate the persisted account lifecycle state."""
+        if status not in ACCOUNT_STATUSES:
+            raise BusinessError("Unknown account status.")
+        return status
+
+    def list_accounts(self):
+        """Return every stored account row for the gateway's administration view."""
+        rows = self.connection.execute(
+            "SELECT * FROM accounts ORDER BY account_id"
+        ).fetchall()
+        return [dict(row) for row in rows]
+
+    def get_account_by_username(self, username):
+        """Look up one account by its case-insensitive login name."""
+        row = self.connection.execute(
+            "SELECT * FROM accounts WHERE username = ?", (_text(username, "username", 160),)
+        ).fetchone()
+        return None if row is None else dict(row)
+
+    def get_account_by_id(self, account_id):
+        """Look up one account by the opaque identifier used in business rows."""
+        row = self.connection.execute(
+            "SELECT * FROM accounts WHERE account_id = ?", (_identity(account_id),)
+        ).fetchone()
+        return None if row is None else dict(row)
+
+    def create_account(self, account_id, username, display_name, password_hash,
+                       status="pending"):
+        """Persist a registration; the gateway supplies any password hash."""
+        self._account_status(status)
+        if password_hash is not None and not isinstance(password_hash, str):
+            raise BusinessError("A password hash must be text.")
+        with self._store() as cursor:
+            row = cursor.execute(
+                """INSERT INTO accounts
+                    (account_id, username, display_name, password_hash, status)
+                   VALUES (?,?,?,?,?) RETURNING *""",
+                (
+                    _identity(account_id),
+                    _text(username, "username", 160),
+                    _text(display_name, "display name", 160),
+                    password_hash,
+                    status,
+                ),
+            ).fetchone()
+            return dict(row)
+
+    def set_account_status(self, account_id, status):
+        """Persist an activation, suspension or re-enable decision made by the gateway."""
+        self._account_status(status)
+        with self._store() as cursor:
+            row = cursor.execute(
+                "UPDATE accounts SET status=? WHERE account_id=? RETURNING *",
+                (status, _identity(account_id)),
+            ).fetchone()
+            if row is None:
+                raise BusinessError("Account unavailable.")
+            return dict(row)
+
+    def set_password_hash(self, account_id, password_hash):
+        """Persist a hash computed by the gateway; never a plaintext password."""
+        if password_hash is not None and not isinstance(password_hash, str):
+            raise BusinessError("A password hash must be text.")
+        with self._store() as cursor:
+            row = cursor.execute(
+                "UPDATE accounts SET password_hash=? WHERE account_id=? RETURNING *",
+                (password_hash, _identity(account_id)),
+            ).fetchone()
+            if row is None:
+                raise BusinessError("Account unavailable.")
+            return dict(row)
+
+    def assign_role(self, account_id, role):
+        """Link a role label to an account, creating the label if the catalog is new."""
+        account = _identity(account_id)
+        label = _text(role, "role", 80)
+        with self._store() as cursor:
+            cursor.execute("INSERT OR IGNORE INTO roles(role) VALUES (?)", (label,))
+            cursor.execute(
+                "INSERT OR IGNORE INTO account_roles(account_id, role) VALUES (?,?)",
+                (account, label),
+            )
+
+    def revoke_role(self, account_id, role):
+        """Remove one role link without deleting the account or the role catalog row."""
+        with self._store() as cursor:
+            cursor.execute(
+                "DELETE FROM account_roles WHERE account_id=? AND role=?",
+                (_identity(account_id), _text(role, "role", 80)),
+            )
+
+    def list_roles(self, account_id):
+        """Return the role labels linked to an account."""
+        rows = self.connection.execute(
+            "SELECT role FROM account_roles WHERE account_id=? ORDER BY role",
+            (_identity(account_id),),
+        ).fetchall()
+        return [row["role"] for row in rows]
+
+    def list_permissions(self, role):
+        """Return the permission labels assigned to a role by the RBAC seed."""
+        rows = self.connection.execute(
+            """SELECT permission FROM role_permissions WHERE role=? ORDER BY permission""",
+            (_text(role, "role", 80),),
+        ).fetchall()
+        return [row["permission"] for row in rows]
+
+    def create_session(self, token_hash, account_id, expires_at):
+        """Persist a session issued by the gateway using a non-reversible token hash."""
+        with self._store() as cursor:
+            row = cursor.execute(
+                """INSERT INTO sessions(token_hash, account_id, expires_at)
+                   VALUES (?,?,?) RETURNING *""",
+                (
+                    _text(token_hash, "session token hash", 256),
+                    _identity(account_id),
+                    _text(expires_at, "session expiry", 64),
+                ),
+            ).fetchone()
+            return dict(row)
+
+    def find_session(self, token_hash):
+        """Return the stored session row, including expiry and revocation state."""
+        row = self.connection.execute(
+            "SELECT * FROM sessions WHERE token_hash = ?",
+            (_text(token_hash, "session token hash", 256),),
+        ).fetchone()
+        return None if row is None else dict(row)
+
+    def revoke_session(self, token_hash):
+        """Mark a session revoked once; the gateway decides when to enforce it."""
+        with self._store() as cursor:
+            row = cursor.execute(
+                """UPDATE sessions
+                   SET revoked_at=coalesce(revoked_at, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+                   WHERE token_hash=? RETURNING *""",
+                (_text(token_hash, "session token hash", 256),),
+            ).fetchone()
+            if row is None:
+                raise BusinessError("Unknown session.")
+            return dict(row)
+
+    def append_audit(self, actor_id, action, object_name, outcome, *, prev_hash=None,
+                     entry_hash=None):
+        """Append one audit row supplied by the gateway, including optional chain hashes."""
+        hashes = (prev_hash, entry_hash)
+        if any(value is not None and not isinstance(value, str) for value in hashes):
+            raise BusinessError("Audit chain hashes must be text.")
+        with self._store() as cursor:
+            row = cursor.execute(
+                """INSERT INTO audit_log
+                    (actor_id, action, object, outcome, prev_hash, entry_hash)
+                   VALUES (?,?,?,?,?,?) RETURNING *""",
+                (
+                    _identity(actor_id),
+                    _text(action, "audit action", 160),
+                    _text(object_name, "audit object", 200),
+                    _text(outcome, "audit outcome", 40),
+                    prev_hash,
+                    entry_hash,
+                ),
+            ).fetchone()
+            return dict(row)
+
+    def list_audit(self, limit=200):
+        """Return the newest stored audit rows, bounded by the caller's limit."""
+        limit = _integer(limit, "audit limit", 1, 10000)
+        rows = self.connection.execute(
+            "SELECT * FROM audit_log ORDER BY id DESC LIMIT ?", (limit,)
+        ).fetchall()
+        return [dict(row) for row in rows]
