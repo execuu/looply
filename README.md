@@ -8,7 +8,7 @@ LOOPLY is a bottle collection and academic incentive app for the College of Comp
 
 **IAS One-Sentence Test (acceptance target).** LOOPLY lets checkers verify students’ bottles, students redeem their own EcoPoints and assigned instructors apply course incentives while preventing unauthorized decisions and tracing each important action to a person.
 
-[Integrated preview and review](https://github.com/execuu/looply/pull/7) · [Team implementation roadmap](docs/planning/delivery.md) · [Revised blueprint](docs/LOOPLY_Revised_Blueprint.pdf) · [Changes](CHANGELOG.md)
+[Release page](https://github.com/execuu/looply/releases) · [Team implementation roadmap](docs/planning/delivery.md) · [Revised blueprint](docs/LOOPLY_Revised_Blueprint.pdf) · [Changes](CHANGELOG.md)
 
 ## Try the offline demo
 
@@ -46,7 +46,7 @@ These are the access rules the offline demo gateway enforces. Only fictional rec
 
 ## Download and install
 
-Download the file for your device and `SHA256SUMS.txt` from the [0.1.0 preview release](https://github.com/execuu/looply/releases/tag/preview-0.1.0). On Linux, run `sha256sum -c --ignore-missing SHA256SUMS.txt` from the download folder. On macOS, run `shasum -a 256 FILENAME` and compare the complete digest with the matching line. On Windows PowerShell use `Get-FileHash -Algorithm SHA256 .\looply-android.apk`. The [native package run](https://github.com/execuu/looply/actions/runs/48355502885) provides the build and device logs. The final course release will appear on the [Releases page](https://github.com/execuu/looply/releases).
+Download the file for your device and `SHA256SUMS.txt` from the [v1.0.0 release](https://github.com/execuu/looply/releases/tag/v1.0.0). On Linux, run `sha256sum -c --ignore-missing SHA256SUMS.txt` from the download folder. On macOS, run `shasum -a 256 FILENAME` and compare the complete digest with the matching line. On Windows PowerShell use `Get-FileHash -Algorithm SHA256 .\looply-android.apk`. The [native package run](https://github.com/execuu/looply/actions/runs/48926194490) provides the build and device logs. The final course release is on the [Releases page](https://github.com/execuu/looply/releases).
 
 - **Linux x86-64 desktop.** The native workflow targets Ubuntu 24.04 with a graphical session, GTK 3, libsecret and system graphics libraries. Extract `looply-linux-x64.tar.gz` into its own folder and run `./looply` there. Keep its accompanying directories together.
 - **Android.** Transfer the verified `looply-android.apk` to an Android 7.0 (API 24) or newer device, open it and follow the Android installer for that file. Enter the classroom HTTPS origin in Settings to use connected functions.
@@ -176,7 +176,7 @@ python scripts/build_host.py
 
 [Official-template manuscript (working candidate)](docs/CS3110_Team2_Capstone_Manuscript.pdf) · [Editable Word file](docs/CS3110_Team2_Capstone_Manuscript_DRAFT.docx) · [Requirements](docs/testing/requirements.csv) · [Acceptance cases](docs/testing/test_cases.csv) · [Open review issues](https://github.com/execuu/looply/issues?q=is%3Aissue+label%3Aself-review)
 
-The 42-page draft contains 38 requirements, five expanded use cases, a control-flow graph with three tested paths, and measured results for candidate `0766454`. Its 107 tests passed, ViewModel/service branch coverage reached 140/170 (82.4%), and six business acceptance criteria passed. The release trace lists 74 outstanding entries across the remaining 32 cases. The editable Word file preserves the template styles. The PDF export uses Caladea for Cambria. No historical midterm SRS or LT5–7 files were available. The current tools are new implementations. The trace checker distinguishes proposed fit criteria from observed passes. The strict release check still fails. The M2 team self-review, final UAT and video presentation records remain open.
+The 42-page draft contains 38 requirements, five expanded use cases, a control-flow graph with three tested paths, and measured results for the integrated candidate. Its 170 tests passed, ViewModel/service branch coverage reached 140/170 (82.4%) — or 316/444 (71.2%) when the security gateway is included — and nine business acceptance criteria passed. The strict release check still reports the remaining planned security, UAT and classroom requirements. The editable Word file preserves the template styles. The PDF export uses Caladea for Cambria. No historical midterm SRS or LT5–7 files were available. The current tools are new implementations. The trace checker distinguishes proposed fit criteria from observed passes. The M2 team self-review, final UAT and video presentation records remain open.
 
 Generate the four required SE evidence files from an activated shell on Linux. Use a disposable PostgreSQL test database for both pytest commands. The plain-text reports in [docs/evidence](docs/evidence/) describe the candidate. [Change control](docs/maintenance/change_control.md) · [Release and rollback plan](docs/release/release_plan.md)
 
@@ -191,18 +191,18 @@ python tools/trace_check.py docs/testing/requirements.csv docs/testing/test_case
 
 ## Team, Git workflow and next milestones
 
-| Proposed owner | Feature branch | Work to review | Proposed reviewer |
+| Owner | Feature branch | Work | Reviewer |
 | --- | --- | --- | --- |
-| Ronnith S. Gornal | `feat/accounts-and-access` | Accounts, permissions and team-written access services | Martinez |
-| John Benedict A. Martinez | `feat/bottle-verification` | Bottle collection, verification and EcoPoints | Rocil |
-| Dane Jesimiell B. Rocil | `feat/academic-incentives` | Incentives, requests and instructor decisions | Gornal |
+| Ronnith S. Gornal | `feat/accounts-and-access` | Offline SQLite data layer, account/session/audit storage and tests | Dane |
+| John Benedict A. Martinez | `chore/release-1.0.0` | Demo gateway, dispatcher, host integration, Android build, release | Ronnith + Dane |
+| Dane Jesimiell B. Rocil | `feat/instructor-acceptance` | Instructor decision console, tests, UAT plan/results and screenshots | Ronnith |
 
 [Shared-device Git setup and commands](docs/Shared_Device_Git.md). [Team delivery board](https://github.com/users/execuu/projects/1). The original development commits were made under `execuu-tech`. The grading repository and migration are under `execuu`. The preserved author fields show who made the original commits. On a shared device, use one clone and one SSH identity per actual contributor. In each member’s clone set `git config --local user.name` and `git config --local user.email` to their name and GitHub-verified email. Point its origin at the corresponding SSH host alias. Confirm the account with `ssh -T git@THE_ALIAS` and inspect `git var GIT_AUTHOR_IDENT` before a commit. Use a separate signed-in browser profile for each member's real review. Switching a GitHub CLI login alone does not switch Git authorship.
 
-1. Review the [integration PR](https://github.com/execuu/looply/pull/7), then branch from the agreed base. The original scaffold remains on its own PR.
-2. Complete the [student gateway](https://github.com/execuu/looply/issues/8). Review [bottle verification](https://github.com/execuu/looply/issues/11), [point reservations](https://github.com/execuu/looply/issues/12), [instructor decisions](https://github.com/execuu/looply/issues/13) and [shared state on classroom devices](https://github.com/execuu/looply/issues/14) with their proposed owners.
-3. Run [multi-role acceptance and UAT](https://github.com/execuu/looply/issues/9). Record actual decisions, results and defects.
-4. Complete the [release, archive and recording checks](https://github.com/execuu/looply/issues/10) using the signed-in classroom dates. CS 3110 is due December 10 at 11:59 PM with a December 11 cutoff. CCCS 106 and CS 319 close December 12 at 11:59 PM Philippine time. [Classroom links and assignments](docs/planning/delivery.md)
+1. Run the three-user instructor UAT in `docs/testing/uat_plan.md`; fill `uat_results.md` with real outcomes. Do not claim acceptance before the sessions are held.
+2. Complete the CS 319 documents and RBAC gate evidence if the team submits the combined IAS project. The eight documents must be student-written.
+3. Record the CCCS 106 walkthrough, CS 3110 engineering video and, if attempted, the CS 319 demonstration. Add the Unlisted links in the post-tag README-only commit.
+4. Create the annotated `v1.0.0` and `ias-final` tags, publish the release packages and checksums, and upload the source ZIP and links to the classrooms. [Classroom links and assignments](docs/planning/delivery.md)
 
 **Definition of done.** A feature meets its fit criterion, handles invalid and stale input, passes headless tests and Ruff in CI, works at phone and desktop sizes, and has genuine review from a teammate. Use Conventional Commits and feature PRs. Record each tested change and its evidence. Final tags `v1.0.0` and `ias-final` must identify the same accepted commit. GitHub branch protection on `main` requires one approving review and the green `check` CI job under the normal merge workflow.
 
