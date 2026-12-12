@@ -3,6 +3,7 @@
 import flet as ft
 
 from viewmodels.workspace import NEXT_STATES, ClientError
+from views.instructor import instructor_console
 from views.theme import card, field, picker, text, title
 
 
@@ -194,6 +195,7 @@ class RecordViews:
         controls.extend(self._list("offers", self._offer))
         controls += [ft.Divider(), title(p, ft.Icons.FACT_CHECK_OUTLINED, "Incentive requests")]
         controls.extend(self._list("requests", self._request))
+        controls.append(instructor_console(self.ui))
         return ft.Column(controls, spacing=14)
 
     def _offer_fields(self, row):

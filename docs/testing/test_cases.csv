@@ -16,10 +16,10 @@ TC-014,REQ-F-014,Test,A different selected incentive is saved before submission.
 TC-015,REQ-F-015,Test,The draft disappears and a persisted undo can restore it after relaunch.,Planned
 TC-016,REQ-F-016,Test,"With balance ten and cost four, submission holds four; duplicate submission holds no more.",Pass
 TC-017,REQ-F-017,Test,An empty balance or failed eligibility condition produces no reservation.,Pass
-TC-018,REQ-F-018,Test,Approval spends the four held points once; repeating it adds no debit.,Planned
-TC-019,REQ-F-019,Test,An eligible cancellation or rejection restores four available points once.,Pass
-TC-020,REQ-F-020,Test,A submitted request cannot become Applied; an approved one can after confirmation.,Planned
-TC-021,REQ-F-021,Test,A filter for Submitted omits Draft requests and other students’ private records.,Planned
+TC-018,REQ-F-018,Test,Approval spends the four held points once; repeating it adds no debit.,Pass (PostgreSQL suite and headless console payload); three-user UAT pending
+TC-019,REQ-F-019,Test,An eligible cancellation or rejection restores four available points once.,Pass (PostgreSQL suite)
+TC-020,REQ-F-020,Test,A submitted request cannot become Applied; an approved one can after confirmation.,Pass (PostgreSQL suite and headless invalid-transition test); three-user UAT pending
+TC-021,REQ-F-021,Test,A filter for Submitted omits Draft requests and other students’ private records.,Pass (headless workspace and console filters); protected end-to-end run pending
 TC-022,REQ-F-022,Test,One verification updates all three subscribed views without a manual refresh.,Planned
 TC-023,REQ-F-023,Test,Restart then undo each enabled destructive or status action; reconcile records and points.,Planned
 TC-024,REQ-F-024,Test,A second launch restores all three choices without affecting another user.,Component passed with two fictional workspace responses; signed-in classroom run pending
