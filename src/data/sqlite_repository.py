@@ -201,6 +201,17 @@ class SQLiteBusinessRepository:
         """Search active bottle records, optionally restricted to one student."""
         return self._list("submission", search, student_id=student_id)
 
+    def list_incentives(self, search="", *, instructor_id=None, courses=None):
+        """Search course offerings in the caller's authorized course/instructor scope."""
+        return self._list("incentive", search, instructor_id=instructor_id, courses=courses)
+
+    def list_requests(self, student_id=None, search="", *, instructor_id=None, courses=None):
+        """Search requests in the intersection of the supplied scopes."""
+        return self._list(
+            "request", search, student_id=student_id, instructor_id=instructor_id,
+            courses=courses,
+        )
+
     def list_ledger(self, student_id=None):
         """Read the immutable EcoPoint entries within the caller's verified student scope."""
         if student_id is None:
@@ -321,6 +332,229 @@ class SQLiteBusinessRepository:
     def delete_submission(self, id, version):
         """Archive a pending bottle collection."""
         return self._archive("submission", id, version)
+
+    @staticmethod
+    def _offer_values(title, course, cost, quiz_points, stock, minimum_bottles):
+        """Validate course incentive values; stock represents remaining available places."""
+        return {
+            "title": _text(title, "incentive title", 140),
+            "course": _text(course, "course", 80),
+            "cost": _integer(cost, "EcoPoint cost", 1, 1000000),
+            "quiz_points": _integer(quiz_points, "quiz points", 1, 1000),
+            "stock": _integer(stock, "available places", 0, 1000000),
+            "minimum_bottles": _integer(minimum_bottles, "minimum bottles", 0, 1000000),
+        }
+
+    def _insert_incentive(
+        self, cursor, title, course, cost, quiz_points, stock, minimum_bottles, *,
+        instructor_id=None,
+    ):
+        """Insert one offering owned by the actor or a service-supplied instructor."""
+        fields = self._offer_values(title, course, cost, quiz_points, stock, minimum_bottles)
+        owner = self.actor_id if instructor_id is None else _identity(instructor_id)
+        row = cursor.execute(
+            """INSERT INTO incentives
+                (instructor_id, title, course, cost, quiz_points, stock, minimum_bottles)
+               VALUES (?,?,?,?,?,?,?) RETURNING *""",
+            (owner, *fields.values()),
+        ).fetchone()
+        return _receipt(dict(row))
+
+    def create_incentive(
+        self, title, course, cost, quiz_points, stock, *, minimum_bottles=0, instructor_id=None
+    ):
+        """Create an offering with a service-supplied instructor association."""
+        with self._write() as cursor:
+            return self._insert_incentive(
+                cursor,
+                title,
+                course,
+                cost,
+                quiz_points,
+                stock,
+                minimum_bottles,
+                instructor_id=instructor_id,
+            )
+
+    def update_incentive(
+        self, id, version, title, course, cost, quiz_points, stock, *, minimum_bottles=None
+    ):
+        """Update the offering for future requests; previous requests keep their snapshot."""
+        with self._write() as cursor:
+            row = self._active("incentive", id)
+            _check_version(row, version)
+            if minimum_bottles is None:
+                minimum_bottles = row["minimum_bottles"]
+            fields = self._offer_values(title, course, cost, quiz_points, stock, minimum_bottles)
+            return _receipt(self._modify(cursor, "incentive", id, **fields))
+
+    def delete_incentive(self, id, version):
+        """Withdraw an offering from the catalog without deleting any existing requests."""
+        return self._archive("incentive", id, version)
+
+    @staticmethod
+    def _snapshot(offer):
+        """Copy the course terms a student saw, preserving their meaning after catalog edits."""
+        return {
+            name: offer[name]
+            for name in (
+                "instructor_id",
+                "course",
+                "title",
+                "cost",
+                "quiz_points",
+                "minimum_bottles",
+            )
+        }
+
+    def _insert_request(self, cursor, student_id, incentive_id):
+        """Insert one draft request with the offering's current terms."""
+        offer = self._active("incentive", incentive_id)
+        row = cursor.execute(
+            """INSERT INTO requests
+                (student_id, incentive_id, instructor_id, course, title, cost, quiz_points,
+                 minimum_bottles)
+               VALUES (?,?,?,?,?,?,?,?) RETURNING *""",
+            (_identity(student_id), incentive_id, *self._snapshot(offer).values()),
+        ).fetchone()
+        return _receipt(dict(row))
+
+    def create_request(self, student_id, incentive_id):
+        """Save a draft; EcoPoints and an available place are reserved upon submission."""
+        with self._write() as cursor:
+            return self._insert_request(cursor, student_id, incentive_id)
+
+    def update_request(self, id, version, incentive_id):
+        """Change a draft to the currently published terms of the selected offering."""
+        with self._write() as cursor:
+            row = self._active("request", id)
+            _check_version(row, version)
+            if row["status"] != "draft":
+                raise BusinessError("Only draft requests can be edited.")
+            offer = self._active("incentive", incentive_id)
+            return _receipt(
+                self._modify(
+                    cursor, "request", id, incentive_id=incentive_id, **self._snapshot(offer)
+                )
+            )
+
+    def delete_request(self, id, version):
+        """Archive a draft incentive request."""
+        return self._archive("request", id, version)
+
+    def _move_request(self, cursor, row, target):
+        """Move one workflow step and atomically reserve or release money and capacity."""
+        difference = int(target in RESERVED) - int(row["status"] in RESERVED)
+        if difference:
+            offer = self.get_record("incentive", row["incentive_id"])
+            if difference > 0:
+                if offer["archived"] or offer["stock"] < 1:
+                    raise BusinessError("There are no available places for this incentive.")
+                if self._snapshot(offer) != self._snapshot(row):
+                    raise BusinessError("The offering changed. Review its current terms.")
+                if row["minimum_bottles"]:
+                    bottles = cursor.execute(
+                        """SELECT coalesce(sum(amount), 0) AS bottles FROM point_ledger
+                           WHERE student_id=? AND submission_id IS NOT NULL""",
+                        (row["student_id"],),
+                    ).fetchone()["bottles"]
+                    if bottles < row["minimum_bottles"]:
+                        raise BusinessError(
+                            "The student has not reached this offer's minimum verified bottles."
+                        )
+            self._modify(cursor, "incentive", offer["id"], stock=offer["stock"] - difference)
+            self._post(
+                cursor,
+                row["student_id"],
+                "request",
+                row["id"],
+                row["version"] + 1,
+                -difference * row["cost"],
+                "Incentive reservation" if difference > 0 else "Reservation released",
+            )
+        return self._modify(cursor, "request", row["id"], status=target)
+
+    def transition_request(self, id, version, target):
+        """Advance an incentive claim or release a reservation on rejection/cancellation."""
+        with self._write() as cursor:
+            row = self._active("request", id)
+            _check_version(row, version)
+            if not isinstance(target, str) or target not in REQUEST_TRANSITIONS.get(
+                row["status"], set()
+            ):
+                raise BusinessError("This status change is unavailable.")
+            updated = self._move_request(cursor, row, target)
+            return self._undoable(
+                cursor, "request", updated, "transition", {"status": row["status"]}
+            )
+
+    def create_once(self, operation, client_request_id, fields, *, student_id=None):
+        """Return the original create receipt on replay, scoped to this actor and operation."""
+        try:
+            key = UUID(client_request_id)
+        except (AttributeError, TypeError, ValueError) as exc:
+            raise BusinessError("A valid create request ID is required.") from exc
+        if key.version != 4:
+            raise BusinessError("A valid create request ID is required.")
+        if operation == "submission.create":
+            normalized = {
+                "student_id": _identity(student_id),
+                "quantity": _integer(fields["quantity"], "quantity", 1, 10000),
+            }
+        elif operation == "request.create":
+            normalized = {
+                "student_id": _identity(student_id),
+                "incentive_id": _integer(fields["incentive_id"], "incentive ID", 1, 2**63 - 1),
+            }
+        elif operation == "incentive.create":
+            normalized = self._offer_values(
+                fields["title"],
+                fields["course"],
+                fields["cost"],
+                fields["quiz_points"],
+                fields["stock"],
+                fields.get("minimum_bottles", 0),
+            )
+        else:
+            raise BusinessError("Unknown creation command.")
+        with self._write() as cursor:
+            prior = cursor.execute(
+                """SELECT normalized_fields, record_id AS id, record_version AS version
+                   FROM create_receipts
+                   WHERE actor_id=? AND operation=? AND client_request_id=?""",
+                (self.actor_id, operation, str(key)),
+            ).fetchone()
+            if prior is not None:
+                if json.loads(prior["normalized_fields"]) != normalized:
+                    raise BusinessError(
+                        "This create request ID was already used for different details."
+                    )
+                return _receipt(prior)
+            if operation == "submission.create":
+                result = self._insert_submission(
+                    cursor, normalized["student_id"], normalized["quantity"]
+                )
+            elif operation == "request.create":
+                result = self._insert_request(
+                    cursor, normalized["student_id"], normalized["incentive_id"]
+                )
+            else:
+                result = self._insert_incentive(cursor, **normalized)
+            cursor.execute(
+                """INSERT INTO create_receipts
+                    (actor_id, operation, client_request_id, normalized_fields, record_id,
+                     record_version)
+                   VALUES (?,?,?,?,?,?)""",
+                (
+                    self.actor_id,
+                    operation,
+                    str(key),
+                    json.dumps(normalized),
+                    result["id"],
+                    result["version"],
+                ),
+            )
+            return result
 
     def get_change(self, undo_id, *, lock=False):
         """Read persisted actor, action, target and inverse state for the service's authorization."""
