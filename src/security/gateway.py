@@ -66,7 +66,6 @@ class DemoGateway:
     def __init__(self, store=None, store_factory=None, *, seed=True, password=None):
         self._store = store
         self._store_factory = store_factory
-        self._connection = None
         self._unavailable = None
         self._seed_password = password or os.getenv("LOOPLY_DEMO_PASSWORD", "")
         if store is None and store_factory is None:
@@ -77,13 +76,15 @@ class DemoGateway:
                 self._unavailable = "The offline demo database is not available yet."
             else:
                 try:
-                    self._connection = connect_demo()
-                    self._store_factory = lambda actor_id=None: SQLiteBusinessRepository(
-                        self._connection, actor_id
-                    )
+                    probe = connect_demo()
+                    probe.close()
                 except Exception as exc:  # noqa: BLE001 -- deferred host startup failure
                     LOGGER.warning("Offline demo database could not start (%s).", type(exc).__name__)
                     self._unavailable = "The offline demo database could not start."
+                else:
+                    self._store_factory = lambda actor_id=None: SQLiteBusinessRepository(
+                        connect_demo(), actor_id
+                    )
         if seed and not self._unavailable and self._seed_password:
             try:
                 self._seed_demo()

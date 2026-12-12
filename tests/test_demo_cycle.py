@@ -2,6 +2,9 @@
 
 from uuid import uuid4
 
+from fastapi.testclient import TestClient
+
+from host import create_app
 from security.gateway import DemoGateway
 
 
@@ -73,3 +76,28 @@ def test_offline_demo_cycle(tmp_path, monkeypatch):
     audit = gateway.command(admin, "audit.verify", {})
     assert audit["valid"] is True
     assert audit["checked"] > 0
+
+
+def test_offline_host_serves_threaded_routes(tmp_path, monkeypatch):
+    """The demo gateway works from the host's worker threads, not only from the main thread."""
+    monkeypatch.setenv("FLET_APP_STORAGE_DATA", str(tmp_path))
+    monkeypatch.setenv("LOOPLY_DEMO_PASSWORD", "fictional-demo-only")
+
+    with TestClient(create_app(DemoGateway())) as client:
+        health = client.get("/api/health")
+        assert health.status_code == 200
+        assert health.json()["accounts_available"] is True
+        assert health.json()["bootstrap_available"] is False
+
+        login = client.post(
+            "/api/login",
+            json={"username": "pine.admin", "password": "fictional-demo-only"},
+        )
+        assert login.status_code == 200
+        token = login.json()["token"]
+        workspace = client.get(
+            "/api/workspace", headers={"Authorization": f"Bearer {token}"}
+        )
+        assert workspace.status_code == 200
+        assert workspace.json()["role"] == "administrator"
+        assert len(workspace.json()["accounts"]) == 5
