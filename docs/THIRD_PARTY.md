@@ -2,6 +2,8 @@
 
 The preview uses the Flet application template and Material icons supplied with Flet. Flutter and its packaged libraries carry their upstream notices in the native distribution, including `data/flutter_assets/NOTICES.Z` in the Linux archive. The screenshots and figures show this project. The manuscript follows the instructor-supplied course template.
 
+The LOOPLY bottle-and-arrow launcher icon in `src/assets/icon.png` was generated with OpenAI ImageGen for this project.
+
 The following inventory uses the installed distributions for the pinned environment. Some entries are build or verification tools. The linked project and its distributed license files give the complete terms.
 
 | Distribution | Version | License identified by the distribution |

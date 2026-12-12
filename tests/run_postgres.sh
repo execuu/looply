@@ -16,7 +16,13 @@ export PGHOST="$scratch" PGPORT=5432 PGUSER=postgres PGDATABASE=looply_test
 pg_ctl -D "$scratch/data" -l "$scratch/server.log" -o "-k '$scratch' -c listen_addresses=''" -w start >/dev/null
 createdb "$PGDATABASE"
 psql -X -v ON_ERROR_STOP=1 -c 'CREATE ROLE looply_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS' >/dev/null
-psql -X -v ON_ERROR_STOP=1 -f src/data/schema.sql -f src/data/runtime_grants.sql >/dev/null
+python scripts/sync_schema.py --check
+psql -X -v ON_ERROR_STOP=1 -f supabase/schema.sql >/dev/null
+if [[ ${1:-} == --check-recovery ]]; then
+    createdb looply_restore_test
+    python tests/verify_business_recovery.py
+    exit
+fi
 export PGUSER=looply_app
 export LOOPLY_TEST_DSN
 LOOPLY_TEST_DSN=$(python -c 'import os; from psycopg.conninfo import make_conninfo; print(make_conninfo(host=os.environ["PGHOST"], port=os.environ["PGPORT"], dbname="looply_test", user="looply_app"))')

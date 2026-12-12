@@ -3,8 +3,8 @@ TC-001,REQ-F-001,Test,New synthetic registration cannot access protected data be
 TC-002,REQ-F-002,Test,One activation makes an approved synthetic student eligible to sign in.,Planned
 TC-003,REQ-F-003,Test,Seed two students. Only the active student’s collections appear.,Planned
 TC-004,REQ-F-004,Test,"A delivery of five saves one record; zero, negative and fractional quantities are refused.",Planned
-TC-005,REQ-F-005,Test,"For five submitted bottles, zero and five are valid; six is rejected.",Planned
-TC-006,REQ-F-006,Test,"At the pilot rate, verifying three accepted bottles twice credits three points total.",Planned
+TC-005,REQ-F-005,Test,"For five submitted bottles, zero and five are valid; six is rejected.",Pass
+TC-006,REQ-F-006,Test,"At the pilot rate, verifying three accepted bottles twice credits three points total.",Pass
 TC-007,REQ-F-007,Test,Ten earned and four held displays six available.,Planned
 TC-008,REQ-F-008,Test,Two verified collections of three and five display eight.,Planned
 TC-009,REQ-F-009,Test,One test course and a cost of two produce one browsable offer; zero cost is refused.,Planned
@@ -14,10 +14,10 @@ TC-012,REQ-F-012,Test,A two-course fixture returns only the selected course in t
 TC-013,REQ-F-013,Test,A saved draft is visible to its owner and reserves zero points.,Planned
 TC-014,REQ-F-014,Test,A different selected incentive is saved before submission.,Planned
 TC-015,REQ-F-015,Test,The draft disappears and a persisted undo can restore it after relaunch.,Planned
-TC-016,REQ-F-016,Test,"With balance ten and cost four, submission holds four; duplicate submission holds no more.",Planned
-TC-017,REQ-F-017,Test,An empty balance or failed eligibility condition produces no reservation.,Planned
+TC-016,REQ-F-016,Test,"With balance ten and cost four, submission holds four; duplicate submission holds no more.",Pass
+TC-017,REQ-F-017,Test,An empty balance or failed eligibility condition produces no reservation.,Pass
 TC-018,REQ-F-018,Test,Approval spends the four held points once; repeating it adds no debit.,Planned
-TC-019,REQ-F-019,Test,An eligible cancellation or rejection restores four available points once.,Planned
+TC-019,REQ-F-019,Test,An eligible cancellation or rejection restores four available points once.,Pass
 TC-020,REQ-F-020,Test,A submitted request cannot become Applied; an approved one can after confirmation.,Planned
 TC-021,REQ-F-021,Test,A filter for Submitted omits Draft requests and other students’ private records.,Planned
 TC-022,REQ-F-022,Test,One verification updates all three subscribed views without a manual refresh.,Planned
@@ -31,7 +31,7 @@ TC-029,REQ-USE-002,Demonstration,"Measure normal text in both themes on login, d
 TC-030,REQ-IF-001,Demonstration,Open both layouts; all core actions and field errors remain accessible without clipped text.,Planned
 TC-031,REQ-IF-002,Demonstration,"Linux desktop, native Android and dynamic browser complete the same fictional request on the LAN.",Planned
 TC-032,REQ-IF-003,Demonstration,"After one client saves, a second authorized client can reopen the record on the same dataset.",Planned
-TC-033,REQ-DATA-001,Test,An invalid foreign key is refused; a referenced incentive can be archived without record loss.,Planned
+TC-033,REQ-DATA-001,Test,An invalid foreign key is refused; a referenced incentive can be archived without record loss.,Pass
 TC-034,REQ-CON-001,Inspection,Inspect all seeded records and screenshots before release; only synthetic identities and marks appear.,Planned
 TC-035,REQ-SEC-001,Test,"The next protected call after logout, expiry or deactivation is denied.",Planned
 TC-036,REQ-SEC-002,Test,"Every role-permission pair has a result, including protected direct-call denials.",Planned

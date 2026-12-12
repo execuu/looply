@@ -32,7 +32,11 @@ def dsn():
 def repo(dsn):
     """Open a resettable transaction as the real, unprivileged application database login."""
     with psycopg.connect(dsn, autocommit=True) as conn, conn.transaction(force_rollback=True):
-        yield BusinessRepository(conn, "instructor-demo")
+        repository = BusinessRepository(conn, "instructor-demo")
+        for student in ("demo-a", "demo-b", "demo-c", "demo-d", "demo-e", "demo-f", "demo-g",
+                        "demo-h", "demo-minimum", "fictional-19", "fictional-student", "fictional-a", "rollback-demo"):
+            repository.enroll_student(student)
+        yield repository
 
 
 def credit(repo, student, amount):
@@ -205,6 +209,7 @@ def test_concurrent_reservations_do_not_overspend_or_overbook(dsn, same_wallet):
     with psycopg.connect(dsn, autocommit=True) as conn:
         db = BusinessRepository(conn, marker)
         for student in set(students):
+            db.enroll_student(student)
             credit(db, student, 4)
         first = offer(db, title=marker, stock=1)
         second = offer(db, title=marker + "-two", stock=1) if same_wallet else first
@@ -396,6 +401,7 @@ def test_concurrent_retried_draft_creation_commits_one_request(dsn):
     actor = "retry-" + uuid4().hex
     with psycopg.connect(dsn, autocommit=True) as conn:
         repo = BusinessRepository(conn, actor)
+        repo.enroll_student(actor)
         item = offer(repo)
     form = {"client_request_id": str(uuid4()), "incentive_id": item["id"]}
     barrier = Barrier(2, timeout=10)
@@ -419,3 +425,81 @@ def test_concurrent_retried_draft_creation_commits_one_request(dsn):
             ).fetchone()[0]
             == 1
         )
+
+
+def test_unknown_student_cannot_receive_points_or_request_an_incentive(repo):
+    """A missing student reference is rejected before the ledger or a request can change."""
+    item = offer(repo)
+    with pytest.raises(BusinessError, match="enrolled recycling student"):
+        repo.create_submission("unknown-student", 5)
+    with pytest.raises(BusinessError, match="enrolled recycling student"):
+        repo.create_request("unknown-student", item["id"])
+    assert repo.list_submissions("unknown-student") == []
+    assert repo.list_requests("unknown-student") == []
+    repo.enroll_student("known-student")
+    repo.enroll_student("known-student")
+    req = repo.create_request("known-student", item["id"])
+    with pytest.raises(psycopg.errors.ForeignKeyViolation), repo.connection.transaction():
+        repo.connection.execute(
+            "UPDATE looply.requests SET incentive_id = -1 WHERE id = %s", (req["id"],)
+        )
+    repo.delete_incentive(item["id"], item["version"])
+    assert repo.get_record("request", req["id"])["incentive_id"] == item["id"]
+
+
+@pytest.mark.parametrize(("accepted", "outcome"), [(0, "rejected"), (5, "verified"), (6, "pending")])
+def test_accepted_quantity_boundaries(repo, accepted, outcome):
+    """Configuration accepts zero through five bottles and leaves an oversized input pending."""
+    entry = repo.create_submission("demo-a", 5)
+    fields = {"id": entry["id"], "version": entry["version"], "accepted": accepted}
+    if accepted > 5:
+        with pytest.raises(BusinessError, match="accepted quantity"):
+            apply_business_command(repo, "submission.verify", fields)
+    else:
+        apply_business_command(repo, "submission.verify", fields)
+    row = repo.get_record("submission", entry["id"])
+    assert row["status"] == outcome
+    assert repo.summary("demo-a")["balance"] == (5 if accepted == 5 else 0)
+
+
+def test_five_bottles_three_accepted_credited_once(repo):
+    """Retrying a five-bottle hand-in and its verification yields exactly three credits."""
+    form = {"quantity": 5, "client_request_id": str(uuid4())}
+    record = apply_business_command(repo, "submission.create", form, student_id="demo-a")
+    retry = apply_business_command(repo, "submission.create", form, student_id="demo-a")
+    assert record == retry
+    verification = {"id": record["id"], "version": record["version"], "accepted": 3}
+    receipt = apply_business_command(repo, "submission.verify", verification)
+    with pytest.raises(BusinessError):
+        apply_business_command(repo, "submission.verify", verification)
+    assert repo.summary("demo-a")["balance"] == 3
+    assert len(repo.list_ledger("demo-a")) == 1
+    repo.undo(receipt["undo_id"])
+    assert repo.summary("demo-a")["balance"] == 0
+
+
+def test_ten_credits_and_one_four_point_reservation(repo):
+    """A duplicate submit or approval leaves a single four-point debit and six available."""
+    credit(repo, "demo-c", 10)
+    item = offer(repo, cost=4)
+    draft = repo.create_request("demo-c", item["id"])
+    submitted = advance(repo, draft, "submitted")
+    with pytest.raises(BusinessError):
+        advance(repo, draft, "submitted")
+    assert repo.summary("demo-c")["balance"] == 6
+    advance(repo, submitted, "approved")
+    with pytest.raises(BusinessError):
+        advance(repo, submitted, "approved")
+    assert [row["amount"] for row in repo.list_ledger("demo-c")] == [-4, 10]
+
+
+def test_business_seed_retries_without_duplicate_bottles_or_offers(repo):
+    """The SQL catalog and Python hand-in fixtures work after identity provisioning."""
+    from scripts.seed_demo import DEMO_PROFILES, populate_business_rows
+
+    ids = {name: "fixture-" + name for name, _, _ in DEMO_PROFILES}
+    for _ in range(2):
+        populate_business_rows(repo.connection, ids)
+    assert repo.summary(ids["leaf.student"])["balance"] == 20
+    assert len(repo.list_submissions(ids["leaf.student"])) == 1
+    assert len(repo.list_incentives(instructor_id=ids["reed.instructor"])) == 1

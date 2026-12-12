@@ -31,7 +31,7 @@ jobs:
           PGDATABASE: looply_test
         run: |
           psql -v ON_ERROR_STOP=1 -c 'CREATE ROLE looply_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS'
-          psql -v ON_ERROR_STOP=1 -f src/data/schema.sql
-          psql -v ON_ERROR_STOP=1 -f src/data/runtime_grants.sql
+          python scripts/sync_schema.py --check
+          psql -v ON_ERROR_STOP=1 -f supabase/schema.sql
       - run: ruff check .
       - run: python -m pytest -q --cov=src --cov-branch --cov-report=term-missing

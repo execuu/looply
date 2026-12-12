@@ -25,6 +25,9 @@ CREATE POLICY backend_append ON looply.point_ledger FOR INSERT TO looply_app WIT
 GRANT SELECT, INSERT ON looply.create_receipts TO looply_app;
 CREATE POLICY backend_read ON looply.create_receipts FOR SELECT TO looply_app USING (true);
 CREATE POLICY backend_append ON looply.create_receipts FOR INSERT TO looply_app WITH CHECK (true);
+GRANT SELECT, INSERT ON looply.student_profiles TO looply_app;
+CREATE POLICY student_profile_read ON looply.student_profiles FOR SELECT TO looply_app USING (true);
+CREATE POLICY student_profile_add ON looply.student_profiles FOR INSERT TO looply_app WITH CHECK (true);
 -- Local PostgreSQL need not have PostgREST roles. For each Supabase role present,
 -- revoke access on existing objects and on objects created by the provisioning owner.
 DO $$
