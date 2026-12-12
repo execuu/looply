@@ -4,6 +4,31 @@ from datetime import UTC, datetime
 
 from viewmodels.workspace import NEXT_STATES, ClientError
 
+NO_AGE = "—"
+
+
+def _duration(delta):
+    """Render an elapsed span in the largest whole unit a person can use."""
+    seconds = max(int(delta.total_seconds()), 0)
+    if seconds < 60:
+        return "just now"
+    minutes = seconds // 60
+    if minutes < 60:
+        return f"{minutes} minute{'s' if minutes != 1 else ''}"
+    hours = minutes // 60
+    if hours < 24:
+        return f"{hours} hour{'s' if hours != 1 else ''}"
+    days = hours // 24
+    return f"{days} day{'s' if days != 1 else ''}"
+
+
+def _points(row):
+    """Read a request's quoted cost defensively; a malformed value reserves nothing."""
+    try:
+        return max(int(row.get("cost") or 0), 0)
+    except (TypeError, ValueError):
+        return 0
+
 
 def _moment(value):
     """Read one host timestamp, treating a timezone-less value as UTC."""
@@ -55,6 +80,28 @@ class InstructorConsole:
             if str(row.get("course", "")).strip()
         }
         return sorted(names, key=str.casefold)
+
+    def metrics(self):
+        """Summarize the scoped queue and the points still held by submissions."""
+        rows = self.requests
+        pending = [row for row in rows if str(row.get("status", "")).casefold() == "submitted"]
+        statuses = [str(row.get("status", "")).casefold() for row in rows]
+        moments = [moment for row in pending if (moment := _moment(row.get("created_at")))]
+        return {
+            "pending": len(pending),
+            "approved": statuses.count("approved"),
+            "applied": statuses.count("applied"),
+            "rejected": statuses.count("rejected"),
+            "reserved_points": sum(_points(row) for row in pending),
+            "oldest_pending": (
+                _duration(datetime.now(UTC) - min(moments)) if moments else NO_AGE
+            ),
+        }
+
+    def age(self, row):
+        """Describe how long a request has been waiting for its next decision."""
+        moment = _moment(row.get("created_at"))
+        return "" if moment is None else _duration(datetime.now(UTC) - moment)
 
     def can_decide(self, row, target):
         """Offer only transitions this account and the request row permit right now."""
