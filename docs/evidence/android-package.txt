@@ -1,0 +1,19 @@
+Android package retry
+=====================
+
+Workflow: Native packages (packages.yml)
+Run: https://github.com/execuu/looply/actions/runs/48926194490
+Branch: chore/release-1.0.0
+Trigger: workflow_dispatch
+
+Command:
+  flet build apk --yes --no-rich-output --arch arm64-v8a x86_64
+
+Result:
+  Build and launch apk: success
+  Install and launch the packaged APK: success
+
+Reason for the ABI selection:
+  The previous run failed while downloading the armeabi-v7a distribution archive.
+  Building arm64-v8a (modern phones) and x86_64 (CI emulator) avoids that archive
+  while keeping both the physical-device and emulator checks.
