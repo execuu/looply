@@ -44,8 +44,8 @@ implementation but are not user acceptance evidence.
 | Check | Result | Evidence |
 |---|---|---|
 | `ruff check .` | Pass | Clean working tree at the test commit |
-| `pytest -q` | 96 passed, 27 skipped | Headless suite including 16 instructor-console tests |
-| `bash tests/run_postgres.sh -q` | 123 passed | Disposable PostgreSQL suite |
+| `pytest -q` | 133 passed, 27 skipped | Headless suite after merging `main` at `d77e3ba`; 16 of the tests are instructor-console tests |
+| `bash tests/run_postgres.sh -q` | 160 passed | Disposable PostgreSQL suite after the same merge |
 | Console render at 1280 px | Pass (developer review) | `docs/screenshots/instructor-desktop.png` |
 | Console render at 360 px | Pass (developer review) | `docs/screenshots/instructor-phone.png` |
 

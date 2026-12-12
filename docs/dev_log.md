@@ -49,8 +49,9 @@ fragile and could send the wrong flag if the dialog changed. I replaced it with 
 `confirmed=external.value` only when that value is true. The view model still refuses the undo
 without confirmation, so the friendly error is preserved even if a caller forgets the flag.
 
-**Verification.** `ruff check .` is clean. `pytest -q` reports 96 passed and 27 skipped, including
-16 new instructor-console tests. `bash tests/run_postgres.sh -q` reports 123 passed. The console
+**Verification.** `ruff check .` is clean. `pytest -q` reports 133 passed and 27 skipped after
+merging `main` at `d77e3ba` (96 and 27 before the merge), including 16 new instructor-console
+tests. `bash tests/run_postgres.sh -q` reports 160 passed (123 before the merge). The console
 was rendered at 360 px and 1280 px with a synthetic instructor workspace and captured in
 `docs/screenshots/instructor-phone.png` and `docs/screenshots/instructor-desktop.png`.
 
