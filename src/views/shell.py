@@ -26,10 +26,9 @@ ICONS = (
 class Shell:
     """Bind independent screens to the shared workspace and handle navigation."""
 
-    def __init__(self, page, vm, preferences):
+    def __init__(self, page, vm):
         self.page = page
         self.vm = vm
-        self.preferences = preferences
         self.colors = Palette(False)
         self.wide = (page.width or 360) >= 800
         self.content = ft.Container(expand=True)
@@ -478,9 +477,10 @@ class Shell:
         return ft.Column([hero, paired, *self.records.undo()], spacing=14)
 
     def settings(self):
-        """Edit device-scoped preferences and the server used for sign-in."""
+        """Edit the current display profile and the device connection."""
         p = self.colors
         prefs = self.vm.prefs
+        generation = self.vm.session_generation
 
         def select(label, choices, key):
             return picker(label, [(s, s) for s in choices], prefs[key])
@@ -512,22 +512,21 @@ class Shell:
 
         async def save(_):
             async def apply():
-                self.vm.set_preferences(theme.value, order.value, status.value, server.value or "",
-                                        ca_pem=ca.value or "", ca_for=server.value or "")
-                for key, value in self.vm.prefs.items():
-                    if key in {"server", "trust"} and self.vm.fixed_origin:
-                        continue
-                    if await self.preferences.set("looply." + key, value) is False:
-                        raise ClientError("Preferences could not be saved on this device.")
+                if generation != self.vm.session_generation:
+                    raise ClientError("Your account changed. Reopen Settings.")
+                await self.vm.save_settings(
+                    theme.value, order.value, status.value, server.value or "",
+                    ca_pem=ca.value or "", ca_for=server.value or "",
+                )
 
-            await self.perform(apply, "Device preferences saved.")
+            await self.perform(apply, "Preferences saved.")
             if not self.vm.signed_in:
                 await self.vm.check_host()
 
         controls = [
             card(
                 p,
-                title(p, ft.Icons.TUNE, "Device preferences"),
+                title(p, ft.Icons.TUNE, "Account preferences" if self.vm.signed_in else "Device preferences"),
                 theme,
                 order,
                 status,

@@ -38,7 +38,7 @@ class SecurityGateway(Protocol):
         ...
 
     def workspace(self, credential: str) -> Payload:
-        """Return only the records and actions available to this session."""
+        """Return the stable account_id and the records and actions available to this session."""
         ...
 
     def command(self, credential: str, operation: str, fields: Payload) -> Payload:

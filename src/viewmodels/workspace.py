@@ -1,10 +1,19 @@
 """Presentation state and non-security rules for LOOPLY's shared workspace."""
 
 import json
+import logging
 from collections.abc import Callable
 from uuid import uuid4
 
 from services.client import ClientError, LooplyClient, UnconfirmedWrite, clean_url
+from viewmodels.preferences import (
+    DISPLAY_DEFAULTS,
+    DISPLAY_OPTIONS,
+    GUEST_KEY,
+    load_display,
+    profile_key,
+    write_setting,
+)
 
 SECTIONS = ("Overview", "Collections", "Incentives", "Settings", "About", "Accounts", "Audit")
 NEXT_STATES = {
@@ -12,7 +21,7 @@ NEXT_STATES = {
     "submitted": ("approved", "rejected", "cancelled"),
     "approved": ("applied",),
 }
-PREF_DEFAULTS = {"theme": "Light", "order": "Newest first", "filter": "All", "server": "", "trust": ""}
+PREF_DEFAULTS = {**DISPLAY_DEFAULTS, "server": "", "trust": ""}
 
 
 CREATE_OPERATIONS = {"submission.create", "incentive.create", "request.create"}
@@ -65,11 +74,14 @@ def command_payload(operation: str, fields: dict) -> dict:
 class Workspace:
     """Share one authorized snapshot, its preferences, and its derived presentation values."""
 
-    def __init__(self, client: LooplyClient, *, fixed_origin=False, hosted=False):
+    def __init__(self, client: LooplyClient, *, fixed_origin=False, hosted=False, preference_store=None):
         self.client = client
         self.fixed_origin = fixed_origin
         self.hosted = hosted
         self.prefs = {**PREF_DEFAULTS, "server": client.base_url}
+        self.preference_store = preference_store
+        self._display_key = GUEST_KEY
+        self._guest_display = dict(DISPLAY_DEFAULTS)
         self.section = SECTIONS[0]
         self.snapshot = {}
         self.credential = ""
@@ -180,6 +192,8 @@ class Workspace:
         self.session_generation += 1
         self.credential = ""
         self.snapshot = {}
+        self._display_key = GUEST_KEY
+        self.prefs.update(self._guest_display)
         self.latest_undo = None
         self.audit_result = None
         if self.section not in self.visible_sections:
@@ -201,6 +215,17 @@ class Workspace:
             raise
         if generation != self.session_generation or sequence != self._read_sequence:
             return
+        key = profile_key(self.client.base_url, snapshot.get("account_id"))
+        if self.signed_in and key != self._display_key:
+            try:
+                display = await load_display(self.preference_store, key)
+            except (RuntimeError, TimeoutError, OSError):
+                logging.getLogger("looply.ui").info("Stored account preferences could not be read.")
+                display = DISPLAY_DEFAULTS
+            if generation != self.session_generation or sequence != self._read_sequence:
+                return
+            self._display_key = key
+            self.prefs.update(display)
         changed = self.snapshot != snapshot
         self.snapshot = snapshot
         if self.section not in self.visible_sections:
@@ -355,6 +380,37 @@ class Workspace:
 
         return result
 
+    async def load_guest_settings(self, legacy: dict) -> None:
+        """Use earlier device-wide display settings only for the guest profile."""
+        fallback = {
+            key: legacy[key] if legacy.get(key) in choices else DISPLAY_DEFAULTS[key]
+            for key, choices in DISPLAY_OPTIONS.items()
+        }
+        self._guest_display = await load_display(self.preference_store, GUEST_KEY, fallback)
+        self.restore_preferences({**legacy, **self._guest_display})
+
+    async def save_settings(self, theme, order, status, server, **connection):
+        """Persist display choices for the form's original account and connection locally."""
+        key = self._display_key
+        if self.signed_in and key in (None, GUEST_KEY):
+            raise ClientError("Reopen your account workspace before saving personal settings.")
+        self.set_preferences(theme, order, status, server, **connection)
+        display = {"theme": theme, "order": order, "filter": status}
+        if key != self._display_key:
+            # Changing the server signs out; show the guest's settings immediately.
+            self.prefs.update(self._guest_display)
+            self.publish()
+        store = self.preference_store
+        if store is None:
+            raise ClientError("Local preference storage is unavailable.")
+        device = {k: self.prefs[k] for k in ("server", "trust")}
+        await write_setting(store, key, json.dumps(display))
+        if key == GUEST_KEY:
+            self._guest_display = display
+        if not self.fixed_origin:
+            for name, value in device.items():
+                await write_setting(store, "looply." + name, value)
+
     def restore_preferences(self, values: dict) -> None:
         """Restore additional trust only when the saved origin matches the saved server."""
         try:
@@ -370,18 +426,9 @@ class Workspace:
                         *, ca_pem: str | None = None, ca_for: str = "") -> None:
         """Apply validated device preferences and disconnect before changing origin."""
         normalized = self.client.base_url if self.fixed_origin else clean_url(server)
-        if theme not in {"Light", "Dark"} or order not in {"Newest first", "Oldest first"}:
-            raise ClientError("Select a supported appearance and sort order.")
-        if status not in {
-            "All",
-            "Draft",
-            "Submitted",
-            "Approved",
-            "Applied",
-            "Rejected",
-            "Cancelled",
-        }:
-            raise ClientError("Select a supported request filter.")
+        display = {"theme": theme, "order": order, "filter": status}
+        if any(value not in DISPLAY_OPTIONS[key] for key, value in display.items()):
+            raise ClientError("Select a supported theme, order and request filter.")
         if self.fixed_origin:
             ca_pem = ""
         elif ca_pem is None:
