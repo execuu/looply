@@ -1,16 +1,15 @@
 """Decode business form commands after the team's gateway authorizes their exact target."""
 
-from collections.abc import Callable
 from dataclasses import dataclass
 
-from data.repositories import BusinessError, BusinessRepository
+from data.repositories import BusinessError
 
 
 @dataclass(frozen=True)
 class _Form:
-    """One repository operation and its complete list of public input fields."""
+    """One repository method and its complete list of public input fields."""
 
-    handler: Callable
+    method: str
     required: tuple[str, ...]
     optional: tuple[str, ...] = ()
 
@@ -19,27 +18,25 @@ _KEY = "client_request_id"
 _RECORD = ("id", "version")
 _OFFER = ("title", "course", "cost", "quiz_points", "stock")
 FORMS = {
-    "submission.create": _Form(BusinessRepository.create_submission, ("quantity", _KEY)),
-    "submission.update": _Form(BusinessRepository.update_submission, (*_RECORD, "quantity")),
-    "submission.delete": _Form(BusinessRepository.delete_submission, _RECORD),
-    "submission.verify": _Form(BusinessRepository.verify_submission, (*_RECORD, "accepted")),
-    "incentive.create": _Form(
-        BusinessRepository.create_incentive, (*_OFFER, _KEY), ("minimum_bottles",)
-    ),
+    "submission.create": _Form("create_submission", ("quantity", _KEY)),
+    "submission.update": _Form("update_submission", (*_RECORD, "quantity")),
+    "submission.delete": _Form("delete_submission", _RECORD),
+    "submission.verify": _Form("verify_submission", (*_RECORD, "accepted")),
+    "incentive.create": _Form("create_incentive", (*_OFFER, _KEY), ("minimum_bottles",)),
     "incentive.update": _Form(
-        BusinessRepository.update_incentive, (*_RECORD, *_OFFER), ("minimum_bottles",)
+        "update_incentive", (*_RECORD, *_OFFER), ("minimum_bottles",)
     ),
-    "incentive.delete": _Form(BusinessRepository.delete_incentive, _RECORD),
-    "request.create": _Form(BusinessRepository.create_request, ("incentive_id", _KEY)),
-    "request.update": _Form(BusinessRepository.update_request, (*_RECORD, "incentive_id")),
-    "request.delete": _Form(BusinessRepository.delete_request, _RECORD),
-    "request.transition": _Form(BusinessRepository.transition_request, (*_RECORD, "target")),
-    "change.undo": _Form(BusinessRepository.undo, ("undo_id",), ("external_reversal_confirmed",)),
+    "incentive.delete": _Form("delete_incentive", _RECORD),
+    "request.create": _Form("create_request", ("incentive_id", _KEY)),
+    "request.update": _Form("update_request", (*_RECORD, "incentive_id")),
+    "request.delete": _Form("delete_request", _RECORD),
+    "request.transition": _Form("transition_request", (*_RECORD, "target")),
+    "change.undo": _Form("undo", ("undo_id",), ("external_reversal_confirmed",)),
 }
 
 
 def apply_business_command(
-    repository: BusinessRepository,
+    repository: object,
     operation: str,
     fields: dict,
     *,
@@ -68,8 +65,14 @@ def apply_business_command(
         and type(fields["external_reversal_confirmed"]) is not bool
     ):
         raise BusinessError("The external correction confirmation must be true or false.")
+    handler = getattr(repository, form.method, None)
+    if not callable(handler):
+        raise BusinessError("Unknown business command.")
     if _KEY in form.required:
         if operation in {"submission.create", "request.create"} and student_id is None:
             raise BusinessError("A service-selected student is required.")
-        return repository.create_once(operation, fields[_KEY], fields, student_id=student_id)
-    return form.handler(repository, **fields)
+        create_once = getattr(repository, "create_once", None)
+        if not callable(create_once):
+            raise BusinessError("Unknown business command.")
+        return create_once(operation, fields[_KEY], fields, student_id=student_id)
+    return handler(**fields)

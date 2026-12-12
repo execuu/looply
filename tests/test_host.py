@@ -4,6 +4,34 @@ import pytest
 from fastapi.testclient import TestClient
 
 from host import create_app
+from services.contracts import ServiceFailure
+
+
+class FakeGateway:
+    """Minimal protocol implementation for the host boundary tests."""
+
+    def bootstrap_available(self):
+        return False
+
+    def bootstrap(self, fields):
+        return {}
+
+    def login(self, fields):
+        return {"token": "fixture-token"}
+
+    def register(self, fields):
+        return {}
+
+    def logout(self, credential):
+        return {}
+
+    def workspace(self, credential):
+        if credential.removeprefix("Bearer ").strip() != "fixture-token":
+            raise ServiceFailure(401, "Sign in again.")
+        return {"account_id": "demo-account", "capabilities": [], "submissions": []}
+
+    def command(self, credential, operation, fields):
+        return {"id": 1, "version": 1, "undo_id": None}
 
 
 def test_first_host_start_creates_nested_data_directory(tmp_path, monkeypatch):
@@ -48,3 +76,17 @@ def test_invalid_input_does_not_echo_credentials(client):
     response = client.post("/api/login", json=["synthetic-secret"])
     assert response.status_code == 422
     assert "synthetic-secret" not in response.text
+
+
+def test_configured_gateway_serves_health_and_workspace():
+    """A supplied gateway turns on account services without changing the route shape."""
+    with TestClient(create_app(FakeGateway())) as app_client:
+        health = app_client.get("/api/health")
+        assert health.status_code == 200
+        assert health.json()["accounts_available"] is True
+
+        workspace = app_client.get(
+            "/api/workspace", headers={"Authorization": "Bearer fixture-token"}
+        )
+        assert workspace.status_code == 200
+        assert workspace.json()["account_id"] == "demo-account"
