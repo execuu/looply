@@ -111,15 +111,24 @@ class DemoGateway:
 
     def _accounts(self):
         store = self._repo(None)
-        return self._method(store, "list_accounts")()
+        rows = self._method(store, "list_accounts")()
+        for row in rows:
+            row["roles"] = self._method(store, "list_roles")(_account_id(row))
+        return rows
 
     def _account_by_username(self, username):
         store = self._repo(None)
-        return self._method(store, "get_account_by_username")(username)
+        row = self._method(store, "get_account_by_username")(username)
+        if row is not None:
+            row["roles"] = self._method(store, "list_roles")(_account_id(row))
+        return row
 
     def _account_by_id(self, account_id):
         store = self._repo(None)
-        return self._method(store, "get_account_by_id")(account_id)
+        row = self._method(store, "get_account_by_id")(account_id)
+        if row is not None:
+            row["roles"] = self._method(store, "list_roles")(_account_id(row))
+        return row
 
     def _sessions(self):
         return self._repo(None)
@@ -143,7 +152,6 @@ class DemoGateway:
                 outcome,
                 prev_hash=previous,
                 entry_hash=entry,
-                at=at,
             )
         except TypeError:
             append(actor_id, action, object_name, outcome)
@@ -215,7 +223,7 @@ class DemoGateway:
             row = self._method(store, "find_session")(token)
             if row:
                 self._append_audit(_account_id(row), "session.logout", "session", "success")
-            self._method(store, "revoke_session")(token)
+                self._method(store, "revoke_session")(token)
         return {}
 
     def _session(self, credential: str) -> dict:
@@ -380,7 +388,7 @@ class DemoGateway:
         except Exception as exc:
             LOGGER.exception("Gateway command failed (%s)", type(exc).__name__)
             raise ServiceFailure(503, "The operation could not be completed.") from exc
-        self._append_audit(account_id, operation, str(result.get("id", "")), "allowed")
+        self._append_audit(account_id, operation, str(result.get("id") or operation), "allowed")
         return result
 
     def _business_command(self, account_id, roles, operation, fields):
@@ -490,7 +498,7 @@ class DemoGateway:
             self._method(store, "set_account_status")(account_id, "active")
         elif operation == "account.deactivate":
             self._guard_last_admin(account_id)
-            self._method(store, "set_account_status")(account_id, "inactive")
+            self._method(store, "set_account_status")(account_id, "disabled")
         elif operation == "account.reactivate":
             self._method(store, "set_account_status")(account_id, "active")
         elif operation == "account.assign_role":
@@ -549,19 +557,22 @@ class DemoGateway:
         instructor = created.get("reed.instructor")
         if not student or not checker or not instructor:
             return
+        instructor_repo = self._repo(instructor)
+        self._method(instructor_repo, "enroll_student")(student)
         store = self._repo(checker)
         if not self._method(store, "list_submissions")(student):
             submission = self._method(store, "create_submission")(student, 20)
             self._method(store, "verify_submission")(
                 submission["id"], submission["version"], 20
             )
-        if not self._method(store, "list_incentives")("", instructor_id=instructor):
-            offer = self._method(store, "create_incentive")(
+        if not self._method(instructor_repo, "list_incentives")("", instructor_id=instructor):
+            offer = self._method(instructor_repo, "create_incentive")(
                 "Quiz 1", "CS 3110", 4, 2, 2
             )
-            self._method(store, "create_request")(student, offer["id"])
+            self._method(self._repo(student), "create_request")(student, offer["id"])
 
 
 def create_gateway():
-    """Create the demo gateway; the connected profile can replace this later."""
-    return DemoGateway()
+    """Create the demo gateway, or report that the offline profile is not ready."""
+    gateway = DemoGateway()
+    return None if gateway._unavailable else gateway

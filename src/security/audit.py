@@ -20,7 +20,6 @@ def chain_hash(
             str(action or ""),
             str(object_name or ""),
             str(outcome or ""),
-            str(at or ""),
         )
     )
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
