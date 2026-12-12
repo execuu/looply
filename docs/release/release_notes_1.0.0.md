@@ -38,7 +38,7 @@ seeds the five fictional accounts: `leaf.student`, `fern.checker`, `reed.instruc
 
 ## Verification
 
-- Ruff clean; 143 headless tests and 170 PostgreSQL-backed tests pass.
+- Ruff clean; 153 headless tests and 180 PostgreSQL-backed tests pass.
 - Offline checker → student → instructor cycle and audit verification pass.
 - Linux package, Android APK build and cold-emulator launch pass.
 - Layer check reports 0 violations.

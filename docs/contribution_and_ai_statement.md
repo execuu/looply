@@ -55,8 +55,8 @@ The eight IAS documents have not been written and must be student-written, not g
 | Check | Result |
 |---|---|
 | `ruff check .` | Pass |
-| `pytest -q` on the integrated branch | 133 passed, 27 skipped |
-| `bash tests/run_postgres.sh -q` | 123 passed on the feature branch; final run recorded in `docs/evidence/` |
+| `pytest -q` on the integrated branch | 153 passed, 27 skipped |
+| `bash tests/run_postgres.sh -q` | 180 passed; final run recorded in `docs/evidence/` |
 | Offline SQLite cycle | Checker creates/verifies, student submits, instructor approves/applies, audit verifies |
 | Instructor console | 16 headless tests; 360 px and 1280 px screenshots |
 | Android package | `packages.yml` build + emulator launch passed; see `docs/evidence/android-package.txt` |
