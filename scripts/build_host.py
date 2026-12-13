@@ -15,6 +15,8 @@ def main() -> None:
         "--collect-all", "cryptography", "--collect-all", "bcrypt",
         "--collect-submodules", "uvicorn", "--hidden-import", "websockets",
         "--hidden-import", "wsproto", "--hidden-import", "data.repositories",
+        "--hidden-import", "data.demo_db", "--hidden-import", "data.sqlite_repository",
+        "--collect-submodules", "data", "--collect-submodules", "services",
         "--workpath", str(ROOT / "build" / "host"),
         "--specpath", str(ROOT / "build"),
         "--distpath", str(ROOT / "dist"),
