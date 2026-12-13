@@ -69,8 +69,8 @@ presented as unaided student work.
 | Check | Result |
 |---|---|
 | `ruff check .` | Pass |
-| `pytest -q` on the integrated branch | 166 passed, 27 skipped |
-| `bash tests/run_postgres.sh -q` | 193 passed; final run recorded in `docs/evidence/` |
+| `pytest -q` on the integrated branch | 169 passed, 27 skipped |
+| `bash tests/run_postgres.sh -q` | 196 passed; final run recorded in `docs/evidence/` |
 | Offline SQLite cycle | Checker creates/verifies, student submits, instructor approves/applies, HMAC audit verifies |
 | Security hardening | bcrypt + legacy upgrade, lockout, 5 roles / 26 DB permissions, HMAC chain, denial audit, Fernet display-name masking, backup/restore, fail-closed review fixes |
 | Instructor console | 16 headless tests; 360 px and 1280 px screenshots |
@@ -79,19 +79,21 @@ presented as unaided student work.
 
 ## 5. Limitations and honest status
 
-- UAT is not complete. The CS 3110 instructor approved simulated UAT and an AI-operated
+- UAT is simulated only. The CS 3110 instructor approved simulated UAT and an AI-operated
   API-level walkthrough is recorded, but no human participants, consent, human comments or
   representative-user outcomes are claimed.
 - The security design and RBAC gate check are present. The threat model, policy/compliance,
-  BIA/recovery and test/pentest documents are being completed under the 13 December AI-use
-  approval; the recordings remain the members' own. `docs/evidence/ias_evidence_index.md` maps the
-  evidence and is not a substitute for the eight documents.
+  BIA/recovery and test/pentest documents were drafted under the 13 December approval and need
+  team review; the recorded IAS demonstration remains the members' own.
+  `docs/evidence/ias_evidence_index.md` maps the evidence and is not a substitute for the eight
+  documents.
 - A1 (student request creation) and A2 (undo-dialog overflow) are fixed on the acceptance branch
   with regression tests, but the packaged release has not been retested. A3 (packaged Linux client
   connection) remains open for the release owner.
-- Fernet display-name encryption, account-row masking and the database/key backup script are
-  implemented. The BIA, RTO/RPO and a full written restore runbook are still outstanding.
-- The CS 106 and CS 3110 recordings are not yet recorded.
+- Fernet display-name encryption, account-row masking, the database/key backup script and a
+  separate-folder restore drill are implemented. The key loader still needs the fail-closed
+  hardening for an existing store.
+- The CS 106, CS 3110 and CS 319 recordings are not yet recorded.
 - The connected PostgreSQL profile still depends on the student-owned security gateway; the
   offline demo is the reproducible Path A profile.
 - Only synthetic data is used. No real student names, grades or credentials belong in the

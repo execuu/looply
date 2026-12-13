@@ -10,8 +10,8 @@ subjects, provided the assistance is disclosed, reviewed, and explainable in the
 demonstration. The separate CS 3110 approval in
 [`docs/evidence/uat-simulation.txt`](uat-simulation.txt) covers simulated UAT applicants only.
 
-**Status:** four of the eight documents exist. The remaining four are being drafted from the
-evidence below and must be reviewed and owned by a team member before submission.
+**Status:** all eight documents exist. The last four were drafted under the 13 December AI-use
+approval and must be reviewed and owned by a team member before submission.
 
 | # | Document | Status | Evidence already in the repository | Remaining work |
 |---|---|---|---|---|
@@ -19,10 +19,10 @@ evidence below and must be reviewed and owned by a team member before submission
 | 2 | `docs/contribution_and_ai_statement.md` | Exists | Ownership, AI tools, approvals, verification, limitations | Confirm the final declaration and every member's review. |
 | 3 | `docs/security_design.md` | Exists (PR #28) | `src/security/auth.py`, `audit.py`, `rbac.py`, `gateway.py`, `crypto.py`, `keys.py`; `docs/evidence/security-controls.txt`; `docs/evidence/sqlite-account-checks.txt`; security tests | Confirm the final code references and residual risks after #26/#28 merge. |
 | 4 | `docs/rbac_gate_check.md` | Exists (PR #28) | Observed G1–G8 rows, negative cases, `tests/test_authz_matrix.py`, `tests/test_security_controls.py` | Re-run against the final SQLite service and attach the final output. |
-| 5 | `docs/threat_model_and_risks.md` | Draft required | `docs/evidence/security-controls.txt`; A1–A3 in `docs/evidence/developer-acceptance.md`; PR #26 review findings; `docs/testing/peer_deliverable_review.md` | Data-flow diagram, trust boundaries, STRIDE, at least ten scored risks tied to controls and tests. |
-| 6 | `docs/policy_and_compliance.md` | Draft required | Privacy requirements in `docs/testing/requirements.csv`; AI statement; synthetic-data rule; `docs/LOOPLY_Revised_Blueprint.md` | Data Privacy Act mapping, lawful basis, retention, breach response, access review and user-facing policy. |
-| 7 | `docs/bia_and_recovery.md` | Draft required | `docs/evidence/database-recovery.txt`; `docs/evidence/sqlite-account-checks.txt`; `scripts/backup_demo.py`; backup tests | Business impact analysis, RTO/RPO, backup scope (identity, audit, encrypted fields, keys), restore procedure and observed restore result. |
-| 8 | `docs/test_and_pentest_report.md` | Draft required | `docs/evidence/security-controls.txt`; `docs/evidence/developer-acceptance.md`; `docs/evidence/sqlite-account-checks.txt`; gateway/authz/security tests; PR #23/#26/#28 | Test strategy, PT01–PT10 attack cases, findings, fixes, retests and the peer exchange. |
+| 5 | `docs/threat_model_and_risks.md` | Draft complete (AI-assisted; team review) | `docs/evidence/security-controls.txt`; A1–A3 in `docs/evidence/developer-acceptance.md`; PR #26 review findings; `docs/testing/peer_deliverable_review.md` | Review the data-flow diagram, trust boundaries, STRIDE and the scored risks; confirm the code references. |
+| 6 | `docs/policy_and_compliance.md` | Draft complete (AI-assisted; team review) | Privacy requirements in `docs/testing/requirements.csv`; AI statement; synthetic-data rule; `docs/LOOPLY_Revised_Blueprint.md` | Review the Data Privacy Act mapping, retention, breach response and access policy. |
+| 7 | `docs/bia_and_recovery.md` | Draft complete (AI-assisted; team review) | `docs/evidence/database-recovery.txt`; `docs/evidence/sqlite-account-checks.txt`; `docs/evidence/ias-restore.txt`; `scripts/backup_demo.py`; backup tests | Review RTO/RPO, backup scope, key custody and the observed restore result. |
+| 8 | `docs/test_and_pentest_report.md` | Draft complete (AI-assisted; team review) | `docs/evidence/security-controls.txt`; `docs/evidence/developer-acceptance.md`; `docs/evidence/sqlite-account-checks.txt`; gateway/authz/security tests; `tests/test_penetration_cases.py`; PR #23/#26/#28 | Confirm PT01–PT10, the peer-exchange field and the final retest evidence. |
 
 ## Candidate penetration-test findings to map to PT01–PT10
 
