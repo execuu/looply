@@ -1,0 +1,27 @@
+SQLite identity, audit and confidential-field restore drill
+Date: 13 December 2026
+Source: security branch (PR #26/#28 candidate)
+Command: populated DemoGateway, SQLite backup API, copied audit.key and field.key, new DemoGateway on the restored folder
+
+{
+  "source_balance": 21,
+  "restored_balance": 21,
+  "source_audit": {
+    "valid": true,
+    "checked": 9
+  },
+  "restored_audit": {
+    "valid": true,
+    "checked": 12
+  },
+  "restored_accounts": 5,
+  "restored_display_name": "Leaf Student",
+  "restore_ok": true
+}
+
+Observed: fresh sign-in and workspace read succeeded on the restored copy; the balance, five demo
+accounts, encrypted display name and HMAC audit chain were preserved. The restored audit count is
+higher because the fresh sign-in/read added audit events after the restore.
+
+Remaining gap: the final key-loader hardening must fail closed on a missing/malformed key for an
+existing store before the final tag.
