@@ -187,6 +187,7 @@ def test_bootstrap_login_workspace_and_logout():
     assert snapshot["role"] == "administrator"
     assert "account.read" in snapshot["capabilities"]
     assert snapshot["accounts"][0]["username"] == "pine.admin"
+    assert "password_hash" not in snapshot["accounts"][0]
 
     service.logout(token)
     with pytest.raises(ServiceFailure) as error:

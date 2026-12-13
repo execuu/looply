@@ -358,6 +358,7 @@ class DemoGateway:
         if "account.read" in capabilities:
             for row in accounts:
                 row = dict(row)
+                row.pop("password_hash", None)
                 row["role"] = rbac.primary_role(_roles(row))
                 row["roles"] = _roles(row)
                 row["version"] = row.get("version", 1)
