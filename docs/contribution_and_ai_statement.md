@@ -42,6 +42,9 @@ including the shared-device period. Each member can explain the feature they own
 | **OpenCode (DeepSeek V4.1 Flash)** | Martinez | Demo gateway (`src/security/*`), dispatcher refactor, Android build workflow, gateway tests, README/evidence integration | Reviewed and tested locally; `ruff`, 133 pytest checks, offline SQLite cycle, GitHub Actions |
 | **OpenCode (DeepSeek V4.1 Flash)** | Ronnith S. Gornal | SQLite schema, offline repository, account/session/audit storage, seed mode, tests and design note | Ronnith reviewed the code; 37 SQLite tests; integration cycle; Ruff |
 | **OpenCode (DeepSeek V4.1 Flash)** | Dane Jesimiell B. Rocil | Instructor console view model/view, Incentives integration, headless tests, UAT plan and screenshots | Dane reviewed the code; 16 instructor-console tests; Ruff; 360/1280 px screenshots |
+| **OpenAI Codex** | Dane Jesimiell B. Rocil | Developer acceptance on the v1.0.0 release, D-3/D-7 evidence, requirements/test-case updates and acceptance review notes | Evidence and screenshots retained in `docs/evidence/developer-acceptance.md`; tests and trace check rerun |
+| **OpenCode (DeepSeek V4.1 Flash)** | Dane Jesimiell B. Rocil | A1/A2 acceptance fixes in `src/views/records.py`, regression tests and final evidence refresh | AI-assisted; Ruff, 166 pytest checks, 193 PostgreSQL checks and 3 new regression tests pass; Dane to confirm before submission |
+| **OpenCode (DeepSeek V4.1 Flash)** | Dane Jesimiell B. Rocil | Disclosed simulated UAT walkthrough after the instructor approved simulated applicants; evidence and UAT protocol updates | AI-operated API-level role simulation; recorded honestly as “Simulated UAT — not representative-user acceptance”; no human outcomes claimed |
 | **OpenCode/Codex** | Ronnith S. Gornal | Security review, fail-closed permission loading, account-row masking, strict HMAC verification, security design, RBAC gate check and recording outline | Ronnith must review and explain; `tests/test_security_controls.py`, full headless and PostgreSQL suites |
 
 ### CS 319 disclosure
@@ -66,25 +69,30 @@ presented as unaided student work.
 | Check | Result |
 |---|---|
 | `ruff check .` | Pass |
-| `pytest -q` on the integrated branch | 166 passed, 27 skipped |
-| `bash tests/run_postgres.sh -q` | 193 passed; final run recorded in `docs/evidence/` |
+| `pytest -q` on the integrated branch | 169 passed, 27 skipped |
+| `bash tests/run_postgres.sh -q` | 196 passed; final run recorded in `docs/evidence/` |
 | Offline SQLite cycle | Checker creates/verifies, student submits, instructor approves/applies, HMAC audit verifies |
 | Security hardening | bcrypt + legacy upgrade, lockout, 5 roles / 26 DB permissions, HMAC chain, denial audit, Fernet display-name masking, backup/restore, fail-closed review fixes |
 | Instructor console | 16 headless tests; 360 px and 1280 px screenshots |
 | Android package | `packages.yml` build + emulator launch passed; see `docs/evidence/android-package.txt` |
-| UAT | **Not executed** — no representative participants were available; `docs/testing/uat_results.md` records every task as not run |
+| UAT | **Simulated only** — the CS 3110 instructor approved simulated UAT; an AI-operated T1–T7 walkthrough is recorded in `docs/evidence/uat-simulation.txt`. No representative-user or human simulated-participant outcomes exist. |
 
 ## 5. Limitations and honest status
 
-- UAT is simulated only. The plan and result template are ready, but no representative-user
-  outcomes are claimed.
+- UAT is simulated only. The CS 3110 instructor approved simulated UAT and an AI-operated
+  API-level walkthrough is recorded, but no human participants, consent, human comments or
+  representative-user outcomes are claimed.
 - The security design and RBAC gate check are present. The threat model, policy/compliance,
   BIA/recovery and test/pentest documents were drafted under the 13 December approval and need
   team review; the recorded IAS demonstration remains the members' own.
+  `docs/evidence/ias_evidence_index.md` maps the evidence and is not a substitute for the eight
+  documents.
+- A1 (student request creation) and A2 (undo-dialog overflow) are fixed on the acceptance branch
+  with regression tests, but the packaged release has not been retested. A3 (packaged Linux client
+  connection) remains open for the release owner.
 - Fernet display-name encryption, account-row masking, the database/key backup script and a
   separate-folder restore drill are implemented. The key loader still needs the fail-closed
   hardening for an existing store.
-- The packaged Linux client's classroom-CA connection (A3) remains a release/packaging finding.
 - The CS 106, CS 3110 and CS 319 recordings are not yet recorded.
 - The connected PostgreSQL profile still depends on the student-owned security gateway; the
   offline demo is the reproducible Path A profile.

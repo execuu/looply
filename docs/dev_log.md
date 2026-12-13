@@ -81,11 +81,39 @@ when a key was supplied; and it skipped a blank `entry_hash` instead of failing.
 covered by a focused test. The lesson is that a "deny-by-default" claim has to survive an empty
 catalog, not only a missing catalog.
 
-**What I learned.** A permission system is only DB-backed if the service reloads it at decision
-time and fails closed when the loaded set is empty. Key management matters as much as the hash:
-the audit key must live outside the database and be backed up with the records, or the chain
-cannot be verified after a restore. A verifier that silently accepts the old format is a
-downgrade path, even if the new format is stronger.
+**Still open.** A3 remains a release/packaging defect for Martinez. The disclosed simulated UAT
+is recorded in `docs/testing/uat_results.md`; it is an AI-operated role simulation, not three human
+participants, and no consent, comments, human times or representative-user outcomes are claimed.
+The security design and RBAC gate check exist; the four remaining IAS documents are AI-assisted
+drafts under the 13 December approval and need team review. The three recordings remain the
+members' own. Dane still has to perform and attribute the personal gateway review required by
+CS 319.
+
+**Verification.** `ruff check .` clean; 166 headless tests passed and 27 skipped; 193
+disposable-PostgreSQL tests passed; layer check 0 violations; structural trace 38 requirements,
+38 cases, 16 recorded passes, 0 errors; the strict release trace reports 47 open diagnostics for
+the remaining unexecuted classroom and IAS items.
+
+**Simulated UAT.** The CS 3110 instructor's class chat approved simulated UAT applicants. I ran a
+disclosed API-level simulation against the disposable SQLite demo and recorded T1–T7 in
+`docs/evidence/uat-simulation.txt`: two requests were approved/rejected/applied, both invalid
+actions returned 403, the applied transition was undone, the checker verified 3 bottles, the
+student submitted a 2-point request and the final balance was 17. The record states plainly that
+this was an AI-operated role simulation, not three human participants; the representative-user
+requirement remains open. The separate 13 December CS 319 approval permits AI assistance for the
+IAS security code and other deliverables with disclosure and team review; the remaining IAS
+documents are drafted under that approval and are not presented as unaided work.
+
+**What I learned.** Row-level `allowed_actions` describes what can be done to that row; creating a
+request is a workspace-level capability, so reusing the row whitelist for the offer button hid a
+core path. For the dialog, a long checkbox label does not wrap in the fixed-width shell; moving the
+explanation to a separate text control keeps the control inside the 320 px dialog. A permission
+system is only DB-backed if the service reloads it at decision time and fails closed when the
+loaded set is empty. Key management matters as much as the hash: the audit key must live outside
+the database and be backed up with the records, or the chain cannot be verified after a restore.
+A verifier that silently accepts the old format is a downgrade path, even if the new format is
+stronger. The larger lesson is to keep release findings separate from branch fixes and to label
+simulated or developer acceptance honestly.
 
 **Verification.** `ruff check .` clean; 166 headless tests passed and 27 skipped; 193
 disposable-PostgreSQL tests passed; layer check 0 violations; structural trace 38 requirements,
