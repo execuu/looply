@@ -196,10 +196,10 @@ python tools/trace_check.py docs/testing/requirements.csv docs/testing/test_case
 | Course | Recording | Status |
 | --- | --- | --- |
 | CCCS 106 | [App Dev walkthrough](https://www.youtube.com/watch?v=pbUV-thE-6g) | Link provided |
-| CS 3110 | Engineering video | To be added |
+| CS 3110 | [Engineering video](https://www.youtube.com/watch?v=5ZGiBn6Eos0) | Link provided |
 | CS 319 | IAS recording | To be added |
 
-The classroom submission fields use these links. The CS 3110 and CS 319 links are added after those recordings are uploaded and their signed-out playback is checked.
+The classroom submission fields use these links. The CS 319 link is added after that recording is uploaded and its signed-out playback is checked.
 
 ## Team, Git workflow and next milestones
 
@@ -213,7 +213,7 @@ The classroom submission fields use these links. The CS 3110 and CS 319 links ar
 
 1. The recorded UAT is a disclosed AI-operated simulation approved for CS 3110; representative-user sessions remain outstanding. Do not claim representative-user acceptance before real sessions are held.
 2. The eight IAS documents and RBAC gate evidence are in the tagged source; each member must review and be able to explain the AI-assisted documents.
-3. The CCCS 106 walkthrough is linked in [Recordings and demonstrations](#recordings-and-demonstrations). Record the CS 3110 engineering video and the CS 319 IAS demonstration, then add their links in the README-only post-tag commit.
+3. The CCCS 106 and CS 3110 videos are linked in [Recordings and demonstrations](#recordings-and-demonstrations). Record the CS 319 IAS demonstration, then add its link in the README-only post-tag commit.
 4. Tags `v1.0.2` and `ias-final`, the release packages and the source ZIPs are published; upload the exact ZIPs and links to the classrooms and save the receipts. [Classroom links and assignments](docs/planning/delivery.md)
 
 **Definition of done.** A feature meets its fit criterion, handles invalid and stale input, passes headless tests and Ruff in CI, works at phone and desktop sizes, and has genuine review from a teammate. Use Conventional Commits and feature PRs. Record each tested change and its evidence. Final tags `v1.0.2` and `ias-final` must identify the same accepted commit. GitHub branch protection on `main` requires one approving review and the green `check` CI job under the normal merge workflow.
@@ -222,4 +222,4 @@ The classroom submission fields use these links. The CS 3110 and CS 319 links ar
 
 [Project license](LICENSE) · [Dependency and asset credits](docs/THIRD_PARTY.md) · [Contribution and AI-use statement](docs/contribution_and_ai_statement.md) · [Instructor AI approval](docs/approvals/ias-ai-approval-2026-12-13.md). OpenAI Codex and OpenCode helped draft parts of the app, business database, tests, packaging, demo gateway, instructor console, security hardening, blueprint, manuscript draft and this README. The statement lists each tool, the member who used it and how the result was verified. Each student remains responsible for explaining their actual work.
 
-The offline demo supports signed-in checker, student, instructor, administrator and auditor transactions. The connected PostgreSQL profile still depends on the student-owned security module. The security design, RBAC gate check, eight IAS documents, restore drill, PT01–PT10 internal checks and the disclosed simulated UAT are present; representative-user UAT, the CS 3110 engineering video and the CS 319 IAS recording remain outstanding. The external peer exchange and the PT09 key-loader hardening remain open. The project does not update an LMS or a real student's grades.
+The offline demo supports signed-in checker, student, instructor, administrator and auditor transactions. The connected PostgreSQL profile still depends on the student-owned security module. The security design, RBAC gate check, eight IAS documents, restore drill, PT01–PT10 internal checks and the disclosed simulated UAT are present; representative-user UAT and the CS 319 IAS recording remain outstanding. The external peer exchange and the PT09 key-loader hardening remain open. The project does not update an LMS or a real student's grades.
