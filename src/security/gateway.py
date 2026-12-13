@@ -102,7 +102,11 @@ class DemoGateway:
                     probe = connect_demo()
                     probe.close()
                 except Exception as exc:  # noqa: BLE001 -- deferred host startup failure
-                    LOGGER.warning("Offline demo database could not start (%s).", type(exc).__name__)
+                    LOGGER.warning(
+                        "Offline demo database could not start (%s: %s)",
+                        type(exc).__name__,
+                        exc,
+                    )
                     self._unavailable = "The offline demo database could not start."
                 else:
                     self._store_factory = lambda actor_id=None: SQLiteBusinessRepository(

@@ -22,7 +22,24 @@ def main() -> None:
         "--distpath", str(ROOT / "dist"),
     ]
     if (ROOT / "src" / "security" / "gateway.py").exists():
-        args.extend(["--collect-submodules", "security"])
+        args.extend(
+            [
+                "--collect-submodules", "security",
+                "--hidden-import", "security",
+                "--hidden-import", "security.gateway",
+                "--hidden-import", "security.auth",
+                "--hidden-import", "security.rbac",
+                "--hidden-import", "security.audit",
+                "--hidden-import", "security.crypto",
+                "--hidden-import", "security.keys",
+                "--hidden-import", "services",
+                "--hidden-import", "services.business",
+                "--hidden-import", "services.contracts",
+                "--add-data", f"{ROOT / 'src' / 'data' / 'demo_schema.sql'}:data",
+                "--add-data", f"{ROOT / 'src' / 'data' / 'schema.sql'}:data",
+                "--add-data", f"{ROOT / 'src' / 'data' / 'runtime_grants.sql'}:data",
+            ]
+        )
     PyInstaller.__main__.run([*args, str(ROOT / "src" / "host.py")])
 
 

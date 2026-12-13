@@ -28,6 +28,7 @@ def load_gateway() -> SecurityGateway | None:
         module = importlib.import_module("security.gateway")
     except ModuleNotFoundError as exc:
         if exc.name in {"security", "security.gateway"}:
+            LOGGER.warning("Gateway module is missing: %s", exc.name)
             return None
         raise
     return module.create_gateway()
@@ -121,7 +122,8 @@ def run() -> None:
     root = Path(os.getenv("XDG_DATA_HOME") or Path.home() / ".local" / "share") / "looply"
     root.mkdir(mode=0o700, parents=True, exist_ok=True)
     logging.basicConfig(level=logging.INFO, handlers=[
-        logging.handlers.RotatingFileHandler(root / "host.log", maxBytes=1_000_000, backupCount=2)
+        logging.handlers.RotatingFileHandler(root / "host.log", maxBytes=1_000_000, backupCount=2),
+        logging.StreamHandler(),
     ])
     uvicorn.run(create_app(load_gateway()), host=args.host, port=args.port,
                 ssl_certfile=args.certfile, ssl_keyfile=args.keyfile, access_log=False)
