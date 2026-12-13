@@ -1,10 +1,12 @@
 # Instructor Acceptance — User Acceptance Test Plan
 
 **Feature:** Instructor decision console inside the Incentives section  
-**Branch:** `feat/instructor-acceptance`  
+**Build:** Record the exact commit served for each session.
+
 **Prepared:** 12 December 2026  
-**Facilitator:** Dane Jesimiell B. Rocil  
-**Status:** Ready; participant sessions are not yet held (see `uat_results.md`)
+**Assigned facilitator:** Dane Jesimiell B. Rocil
+
+**Status:** Participant sessions are pending. The team reports approval for simulation, with written confirmation outstanding.
 
 ## 1. Purpose
 
@@ -12,12 +14,16 @@ Confirm that a representative instructor can use the new console to find a pendi
 approve it, reject another request, record an applied benefit, see an invalid action refused,
 and undo a recorded status decision without losing the audit record.
 
+T7 additionally checks the checker-to-student handoff and the resulting activity summary.
+
 The console must use the authorized request rows supplied by the host. It must not invent
 cross-course rows, and it must not bypass the gateway's transition rules.
 
 ## 2. Participants
 
-Three representative users who are **not** members of the project team are required. Record
+For the planned simulation, retain the instructor’s written approval before running the session. Recruit three real people, assign fictional roles and label their results “Simulated UAT — not representative-user acceptance.” If written approval is unavailable, use three independent representative users under the original protocol below. Identify which protocol was used in each session record.
+
+For representative-user acceptance, three users who are **not** members of the project team are required. Record
 only an anonymous participant ID, role and relevant experience. Do not record a student number,
 grade, contact detail or other personal identifier.
 
@@ -52,6 +58,9 @@ recorded as such.
 | T4 | Mark an already approved request as applied. | The confirmation mentions the external gradebook; after confirming, the request shows `applied`. | ≤ 60 s |
 | T5 | Attempt an invalid action, such as marking a submitted request applied or acting on a request outside the instructor's courses. | The console does not offer the invalid target; if a direct attempt is made, the host refuses it with a readable message. | ≤ 45 s |
 | T6 | Undo one of the status changes made in T2–T4. | The undo card lists the change; after confirmation the prior status returns and the original decision remains in the audit history. | ≤ 90 s |
+| T7 | Follow one collection through redemption. As checker, record and verify a fictional hand-in. As the same fictional student who received the credit, start and submit an incentive request. Open Overview. | Record the initial and final balance, accepted-bottle total and request status. The change in balance equals verified bottles less the submitted offer cost, and the request is visible to the assigned instructor. | Record elapsed time |
+
+For T7, start with an eligible offer that has stock. Run T1–T6 with the instructor account and use the appropriate fictional accounts for the T7 handoffs. Restore the disposable fixture before the next participant.
 
 ## 5. Measures
 
@@ -91,3 +100,5 @@ The instructor acceptance feature may be described as UAT-accepted only when all
 participant slots have recorded outcomes, T1–T6 have at least one clean pass from a
 representative instructor, and no blocker remains. Automated tests and developer smoke checks
 are necessary but do not replace this rule.
+
+Report simulated outcomes as session observations under the approved protocol. Reserve the representative-user acceptance decision above for sessions with representative users.

@@ -1,0 +1,74 @@
+LOOPLY account and SQLite verification for CS 3110
+12 December 2026 (Philippine time)
+Application revision: b0091e597ce0b169903e630b7530e1b4b47b952f (v1.0.0).
+The working tree adds restart and auditor assertions to tests/test_demo_cycle.py.
+Codex ran these developer checks on fictional data. IAS gate execution, personal
+validation and peer sign-off remain with the students.
+
+Account trace and lifecycle
+---------------------------
+Setup: point FLET_APP_STORAGE_DATA at a new temporary directory. Use seed_local()
+with a disposable precomputed password hash and open DemoGateway(seed=False).
+Use gateway login, register, command and workspace for the observations below.
+
+TC-001  Register moss.student. The administrator workspace showed pending and
+        the registered student's login returned 403.
+TC-002  Approve that account once as pine.admin. Login succeeded and workspace
+        returned the account ID issued at registration.
+TC-003  Sign in separately as leaf.student and fern.student. Each workspace
+        returned one submission owned by its caller: 20 and 5 bottles respectively.
+TC-035  Deactivate the signed-in moss.student. Its next workspace call returned
+        401. Reactivation allowed a fresh login. The existing gateway tests
+        test_bootstrap_login_workspace_and_logout and
+        test_unknown_and_expired_sessions_are_rejected exercise logout and expiry
+        with the in-memory store.
+R-6     Assign checker to the approved student, then revoke it. The same session
+        gained and lost the role. The student's attempt to assign itself
+        administrator returned 403. Deactivating the only active administrator
+        and revoking its administrator role each returned 409. The existing
+        test_account_management_requires_reauth_and_protects_last_admin also
+        checks administrator-created accounts and password reconfirmation.
+TC-036  The existing matrix tests compare five roles against 26 operations.
+        The test suite includes a direct student denial for submission.verify.
+        The SQLite fixture contained 5 roles, 0 permissions and 0 role-permission
+        links. capabilities_for() reads ROLE_CAPABILITIES in src/security/rbac.py.
+        Database-controlled grants remain outstanding.
+TC-037  Inspection found no encrypted confidential field with a masked display.
+        In addition, SQLiteBusinessRepository.list_accounts selects full account
+        rows; DemoGateway.workspace includes those rows for roles with account.read.
+        This includes the password_hash column in the account response.
+TC-038  The auditor workspace showed the successful role assignment with the
+        administrator's actor ID and an event ID. The history contained zero
+        denial outcomes after the rejected actions above. The rejection paths
+        return before the success audit append. src/security/audit.py uses
+        unkeyed SHA-256. A successful current-chain check does not establish HMAC
+        integrity.
+
+SQLite workflow and persistence (R-7)
+-------------------------------------
+Run from the repository root:
+  .venv/bin/python -m pytest -q tests/test_demo_cycle.py::test_offline_demo_cycle
+
+The checker verified five bottles, taking the student's balance from 20 to 25.
+The student submitted the seeded four-point request and the instructor approved
+and applied it. A fresh gateway opened the same temporary SQLite file with
+seeding disabled. The student's balance was 21 and the same request was applied.
+The auditor signed in on the reopened gateway and located the instructor's
+transition by actor and request ID. The original gateway's chain check passed.
+
+Peer-review inputs on the tested revision
+-----------------------------------------
+Dane's docs/testing/uat_results.md records T1-T6 as unexecuted. A human session
+and its observed outcomes are still needed for the manuscript's acceptance claim.
+Martinez's docs/evidence/database-recovery.txt compares populated business tables.
+Its table list does not establish a restore of credentials, audit events or an
+encrypted field. Both observations are Codex findings for the assigned reviewer.
+
+Verification results
+--------------------
+Gateway, role matrix, SQLite cycle, schema and repository suites: 55 passed.
+Full suite using tests/run_postgres.sh -q on disposable PostgreSQL: 180 passed.
+Both runs reported the same Starlette TestClient deprecation warning.
+Ruff: all checks passed.
+Structural trace: 38 requirements, 38 cases, 13 recorded passes, 0 errors.
+Release trace: 54 errors across the project; the release criteria remain open.

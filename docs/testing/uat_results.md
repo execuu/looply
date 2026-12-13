@@ -1,12 +1,17 @@
-# Instructor Acceptance — User Acceptance Test Results
+# Simulated UAT — not representative-user acceptance
+
+**Status on 12 December 2026:** The team reports instructor approval for simulation. Written confirmation is outstanding. No participant session records are available. T1–T7 have no observed participant outcomes.
+
+## Earlier instructor-acceptance record
 
 **Feature:** Instructor decision console  
 **Branch:** `feat/instructor-acceptance`  
 **Session window:** 12 December 2026  
-**Facilitator:** Dane Jesimiell B. Rocil  
+**Assigned facilitator:** Dane Jesimiell B. Rocil
+
 **Overall status:** **Not executed — no representative participants were available.**
 
-## 1. Summary
+### 1. Summary
 
 No three-user UAT session was held for this branch. The session window did not produce three
 representative users who are independent of the project team. The team members are excluded by
@@ -15,7 +20,7 @@ the UAT plan, and no invented participants or outcomes are recorded here.
 Every task below is therefore recorded as **not run**. The automated checks in section 4 were
 executed, but they are developer verification and do not satisfy a three-user UAT requirement.
 
-## 2. Participant record
+### 2. Participant record
 
 | ID | Representative role | Session | Time | Impediment | Comment |
 |---|---|---|---|---|---|
@@ -25,7 +30,7 @@ executed, but they are developer verification and do not satisfy a three-user UA
 
 No consent, recording or personal data was collected because no session took place.
 
-## 3. Task results
+### 3. Task results
 
 | Task | P1 | P2 | P3 | Notes |
 |---|---|---|---|---|
@@ -36,7 +41,7 @@ No consent, recording or personal data was collected because no session took pla
 | T5 Confirm an invalid action is refused | Not run | Not run | Not run | Awaiting a representative participant |
 | T6 Undo a status change | Not run | Not run | Not run | Awaiting a representative participant |
 
-## 4. Developer verification (not UAT)
+### 4. Developer verification (not UAT)
 
 These checks were run on the feature branch with synthetic request rows. They support the
 implementation but are not user acceptance evidence.
@@ -44,8 +49,8 @@ implementation but are not user acceptance evidence.
 | Check | Result | Evidence |
 |---|---|---|
 | `ruff check .` | Pass | Clean working tree at the test commit |
-| `pytest -q` | 133 passed, 27 skipped | Headless suite after merging `main` at `d77e3ba`; 16 of the tests are instructor-console tests |
-| `bash tests/run_postgres.sh -q` | 160 passed | Disposable PostgreSQL suite after the same merge |
+| `pytest -q` | 156 passed, 27 skipped | Headless suite after the A1/A2 acceptance fixes; includes 16 instructor-console tests and 3 acceptance regressions |
+| `bash tests/run_postgres.sh -q` | 183 passed | Disposable PostgreSQL suite after the same fixes |
 | Console render at 1280 px | Pass (developer review) | `docs/screenshots/instructor-desktop.png` |
 | Console render at 360 px | Pass (developer review) | `docs/screenshots/instructor-phone.png` |
 
@@ -54,15 +59,26 @@ The screenshots show the console with synthetic requests at statuses `submitted`
 shows the two-column request layout; the phone view shows the stacked layout without clipped
 labels or controls.
 
-## 5. Defects
+### 5. Defects
 
 No user-facing defect was reported because no user session was held. The automated checks cover
 the invalid-transition refusal, the decision payloads and the undo payload.
 
-## 6. Follow-up before release
+## Session record for the next run
 
-- Schedule P1, P2 and P3 and execute T1–T6 using `uat_plan.md`.
-- Fill the participant and task tables with the actual outcomes, times, impediments and comments.
-- Retest any defect and keep the failed entry next to the retested entry.
-- Record the final branch commit and attach the 360 px and 1280 px screenshots from that build.
-- Do not claim three-user UAT acceptance until the tables are complete.
+### Facilitator preflight (human actions, none completed yet)
+
+- [ ] Attach the CS 3110 instructor's written approval for a disclosed simulated UAT.
+- [ ] Recruit three real people; do not use the three project members and do not invent participants.
+- [ ] Prepare the disposable fixture and record the exact served commit.
+- [ ] Obtain consent; use anonymous participant IDs and synthetic accounts only.
+- [ ] Run T1–T7; record outcome, elapsed time, impediment, comment, device and viewport.
+- [ ] Retest any defect and keep the original observation next to the retest.
+- [ ] Label the record “Simulated UAT — not representative-user acceptance” unless independent representative users are used.
+
+Use one row per participant and task, including T7. Leave the table empty until a person performs a task. Record protocol (approved simulation or representative users), approval reference where applicable, session date, commit, device/OS, viewport and consent before entering observations. Use anonymous IDs and synthetic account data.
+
+| Participant ID and role | Task | Outcome | Elapsed time | Help or impediment | Participant comment | Defect, severity and retest reference |
+|---|---|---|---|---|---|---|
+
+Retain the original observation when adding a retest. The [developer acceptance evidence](../evidence/developer-acceptance.md) records separate checks on the release.

@@ -65,3 +65,44 @@ scoped to the instructor; re-filtering the global display list would show the wr
 state also has to live outside the controls because every workspace publish rebuilds the screen.
 Keeping the transition rules in the gateway and importing `NEXT_STATES` instead of duplicating
 them made the allowed-target check short and consistent with the existing request view.
+
+### 13 December 2026 — Developer acceptance and the A1/A2 fixes
+
+**Observed.** The release acceptance run recorded in
+`docs/evidence/developer-acceptance.md` exercised the v1.0.0 tag on the Linux source client and
+Chromium at 1280 px and 360 px against the disposable SQLite host. It found three issues: A1, a
+student could not start a new request because the offer row's `allowed_actions` never contains
+`request.create`; A2, the external-gradebook checkbox label overflowed the 320 px undo dialog at
+1280 px; and A3, the packaged Linux client could not connect on this machine while the source
+client could. The run also recorded the keyboard path on an existing draft, restart/undo, settings
+isolation, and contrast samples. The acceptance record separates those release observations from
+the later branch retests.
+
+**Fixed.** A1 is fixed in `RecordViews._offer`: starting a request is a workspace capability, not
+an action on the incentive row, so the view now checks `request.create` in the workspace
+capabilities. A2 is fixed in `RecordViews.undo`: the checkbox has a short label and the
+external-gradebook explanation wraps as separate text. Three regression tests in
+`tests/test_acceptance_fixes.py` cover the host-shaped offer row, the capability denial, and the
+dialog layout. These are application UI fixes, not security-code changes.
+
+**Still open or student-only.** A3 remains a release/packaging defect for Martinez. The disclosed
+simulated UAT still needs the CS 3110 instructor's written approval and three real participants;
+`docs/testing/uat_results.md` records no outcomes and invents none. `docs/policy_and_compliance.md`
+and `docs/test_and_pentest_report.md`, the other IAS documents and the recordings are student-written
+and AI-free, so they were not generated here. The review notes for Ronnith and Martinez in the
+acceptance record are evidence-based comments; Dane still has to perform and attribute the personal
+gateway review required by CS 319.
+
+**Verification.** `ruff check .` is clean. The local suite reports 156 passed and 27 skipped; the
+disposable PostgreSQL suite reports 183 passed. The structural trace check reports 0 errors for 38
+requirements and 38 cases; the strict release trace still reports 68 findings because the release
+statuses are honest partials and planned items. The acceptance evidence and release trace are
+under `docs/evidence/`.
+
+**What I learned.** Row-level `allowed_actions` describes what can be done to that row; creating a
+request is a workspace-level capability, so reusing the row whitelist for the offer button hid a
+core path. For the dialog, a long checkbox label does not wrap in the fixed-width shell; moving the
+explanation to a separate text control keeps the control inside the 320 px dialog. The larger lesson
+is to keep the release findings separate from branch fixes and to label simulated or developer
+acceptance honestly.
+
