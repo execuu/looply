@@ -3,17 +3,19 @@
 **Project:** LOOPLY — bottle collection and academic incentives  
 **Team:** John Benedict A. Martinez, Ronnith S. Gornal, Dane Jesimiell B. Rocil  
 **Repository:** https://github.com/execuu/looply  
-**Prepared:** 12 December 2026
+**Prepared:** 12 December 2026 · **Updated:** 13 December 2026
 
 This statement records who built what and every AI tool used. Each member must be able to
-explain the code in their own words in the recorded demonstration.
+explain the code in their own words in the recorded demonstration. The instructor's 13 December
+2026 written chat approval for AI assistance is recorded in
+`docs/approvals/ias-ai-approval-2026-12-13.md`.
 
 ## 1. Contribution ownership
 
 | Member | Owned work | Main files | Evidence |
 |---|---|---|---|
 | **John Benedict A. Martinez** (`execuu`) | Project scaffold, PostgreSQL business repository, trusted host, service client, view models, shell/theme, packaging, release integration, demo gateway, dispatcher refactor, Android build fix, README and manuscript integration | `src/data/repositories.py`, `src/host.py`, `src/services/*`, `src/viewmodels/workspace.py`, `src/views/shell.py`, `src/security/*`, `.github/workflows/packages.yml`, `README.md` | Commits on `main`, `chore/release-1.0.0`, PRs #7/#16/#17/#18 and the release PR |
-| **Ronnith S. Gornal** (`ronndc`) | Path A offline data layer: SQLite schema, data-folder helper, offline repository, account/session/audit storage, local seed, tests and design note | `src/data/demo_schema.sql`, `src/data/demo_db.py`, `src/data/sqlite_repository.py`, `scripts/seed_demo.py` (`--local`), `tests/test_demo_*.py`, `docs/accounts_demo.md` | Commits on `feat/accounts-and-access`, PR #19 |
+| **Ronnith S. Gornal** (`ronndc`) | Path A offline data layer plus IAS security verification and review fixes: SQLite schema/repository, account/session/audit storage, local seed, security design, RBAC gate check, fault-injection findings, masked account rows, fail-closed permission loading, strict audit verification and the recording outline | `src/data/demo_schema.sql`, `src/data/demo_db.py`, `src/data/sqlite_repository.py`, `scripts/seed_demo.py` (`--local`), `tests/test_demo_*.py`, `tests/test_security_controls.py` (review additions), `docs/accounts_demo.md`, `docs/security_design.md`, `docs/rbac_gate_check.md`, `docs/recording/ronnith_ias_segment.md` | Commits on `feat/accounts-and-access` (PR #19), `docs/account-security-evidence` (PR #23), and the reviewed security follow-up (PR #26) |
 | **Dane Jesimiell B. Rocil** (`Dane-15`) | Instructor decision console: view model, view, Incentives integration, headless tests, UAT plan/results, test-case updates, screenshots and development notes | `src/viewmodels/instructor.py`, `src/views/instructor.py`, `src/views/records.py` (two lines), `tests/test_instructor_console.py`, `docs/testing/uat_*.md`, `docs/screenshots/instructor-*.png` | Commits on `feat/instructor-acceptance`, PR #20 |
 
 The shared `docs/dev_log.md` contains each member's own section. The team leader merged the
@@ -40,41 +42,46 @@ including the shared-device period. Each member can explain the feature they own
 | **OpenCode (DeepSeek V4.1 Flash)** | Martinez | Demo gateway (`src/security/*`), dispatcher refactor, Android build workflow, gateway tests, README/evidence integration | Reviewed and tested locally; `ruff`, 133 pytest checks, offline SQLite cycle, GitHub Actions |
 | **OpenCode (DeepSeek V4.1 Flash)** | Ronnith S. Gornal | SQLite schema, offline repository, account/session/audit storage, seed mode, tests and design note | Ronnith reviewed the code; 37 SQLite tests; integration cycle; Ruff |
 | **OpenCode (DeepSeek V4.1 Flash)** | Dane Jesimiell B. Rocil | Instructor console view model/view, Incentives integration, headless tests, UAT plan and screenshots | Dane reviewed the code; 16 instructor-console tests; Ruff; 360/1280 px screenshots |
-| **OpenAI Codex** | Dane Jesimiell B. Rocil | Developer acceptance on the v1.0.0 release, D-3/D-7 evidence, requirements/test-case updates and acceptance review notes | Evidence and screenshots retained in `docs/evidence/developer-acceptance.md`; tests and trace check rerun |
-| **OpenCode (DeepSeek V4.1 Flash)** | Dane Jesimiell B. Rocil | A1/A2 acceptance fixes in `src/views/records.py`, regression tests and final evidence refresh | AI-assisted; Ruff, 156 pytest checks, 183 PostgreSQL checks and 3 new regression tests pass; Dane to confirm before submission |
+| **OpenCode/Codex** | Ronnith S. Gornal | Security review, fail-closed permission loading, account-row masking, strict HMAC verification, security design, RBAC gate check and recording outline | Ronnith must review and explain; `tests/test_security_controls.py`, full headless and PostgreSQL suites |
 
 ### CS 319 disclosure
 
-The combined guide applies a strict rule to the IAS project: **no AI for the core security code,
-the eight IAS documents, or the recordings**. The demo gateway, password/session handling,
-role capabilities and audit chain in `src/security/` were AI-assisted. This is disclosed here and
-in the README. If the team submits the project for CS 319, the members must review and be able to
-explain that code, and should expect the instructor to apply the stricter IAS authorship rule.
-The eight IAS documents have not been written and must be student-written, not generated.
+The team records the instructor's written chat approval for AI assistance with the IAS security
+code and other deliverables across the three subjects (13 December 2026; transcript in
+`docs/approvals/ias-ai-approval-2026-12-13.md`). The approval is attached to the team records and
+this statement. The demo gateway, bcrypt migration, login lockout, database-backed permissions,
+HMAC audit chain, Fernet field encryption, backup script, security design and RBAC gate check
+were prepared with that assistance. The main hardening is PR #26 (Martinez); Ronnith reviewed it,
+requested the fail-closed/masking/verification fixes and prepared the IAS security documents and
+evidence.
+
+The approval does not remove the requirement that each member review and be able to explain the
+work. Ronnith must personally validate the account/RBAC/audit code and documents; Martinez must
+validate the gateway and encryption/recovery work; Dane must validate the instructor console and
+UAT records. The recordings remain the members' own presentations. No AI-generated output is
+presented as unaided student work.
 
 ## 4. Verification performed
 
 | Check | Result |
 |---|---|
 | `ruff check .` | Pass |
-| `pytest -q` on the integrated branch | 156 passed, 27 skipped |
-| `bash tests/run_postgres.sh -q` | 183 passed; final run recorded in `docs/evidence/` |
-| Offline SQLite cycle | Checker creates/verifies, student submits, instructor approves/applies, audit verifies |
+| `pytest -q` on the integrated branch | 166 passed, 27 skipped |
+| `bash tests/run_postgres.sh -q` | 193 passed; final run recorded in `docs/evidence/` |
+| Offline SQLite cycle | Checker creates/verifies, student submits, instructor approves/applies, HMAC audit verifies |
+| Security hardening | bcrypt + legacy upgrade, lockout, 5 roles / 26 DB permissions, HMAC chain, denial audit, Fernet display-name masking, backup/restore, fail-closed review fixes |
 | Instructor console | 16 headless tests; 360 px and 1280 px screenshots |
-| Developer acceptance | Linux source client and Chromium at 360/1280 on the SQLite demo; A1/A2 fixed on the branch; A3 packaged-client connection open; see `docs/evidence/developer-acceptance.md` |
 | Android package | `packages.yml` build + emulator launch passed; see `docs/evidence/android-package.txt` |
-| UAT | **Not executed** — the disclosed simulation has no written approval yet and no participant outcomes; `docs/testing/uat_results.md` records every task as not run |
+| UAT | **Not executed** — no representative participants were available; `docs/testing/uat_results.md` records every task as not run |
 
 ## 5. Limitations and honest status
 
-- UAT is not complete. The disclosed simulation still needs the CS 3110 instructor's written
-  approval and three real participants. No outcomes, times or consent are claimed.
-- The eight IAS documents are not written. `docs/policy_and_compliance.md` and
-  `docs/test_and_pentest_report.md` remain student-authored and AI-free; the acceptance work does
-  not substitute for them. The RBAC gate check and recorded IAS demonstration are also incomplete.
-- A1 (student request creation) and A2 (undo-dialog overflow) are fixed on the acceptance branch
-  with regression tests, but the packaged release has not been retested. A3 (packaged Linux client
-  connection) remains open for the release owner.
+- Three-user/simulated UAT is not complete. The plan and result template are ready, but no
+  participant outcomes are claimed.
+- The security design and RBAC gate check are present; the policy/compliance, threat model,
+  BIA/recovery runbook, test/pentest and recorded IAS demonstration items remain open.
+- Fernet display-name encryption, account-row masking and the database/key backup script are
+  implemented. The BIA, RTO/RPO and a full written restore runbook are still outstanding.
 - The CS 106 and CS 3110 recordings are not yet recorded.
 - The connected PostgreSQL profile still depends on the student-owned security gateway; the
   offline demo is the reproducible Path A profile.
