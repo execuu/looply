@@ -10,6 +10,9 @@ the tagged source archive; re-record from those artifacts, not from a developmen
 | CS 319 | About 25 minutes, IAS | [`cs319_ias_full_recording.md`](cs319_ias_full_recording.md) | All three, on camera |
 | CS 319 | Ronnith's 5–6 minute segment | [`ronnith_ias_segment.md`](ronnith_ias_segment.md) | Ronnith |
 
+For starting the host, activating a new account, switching roles and troubleshooting, use the
+[`demo_operator_guide.md`](demo_operator_guide.md).
+
 ## Common rules
 
 - Verify the archive and release hashes before recording.
