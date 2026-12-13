@@ -32,3 +32,33 @@ Populated preview-0.1.0 upgrade: all original six tables retained their row coun
 One pre-existing student ID backfilled. Column definitions, constraints, table/sequence grants, RLS and policies match a fresh installation.
 
 Hosted grading database: Supabase recorded migration 20261209175955. A private backup preceded the upgrade. The six original ordered-data fingerprints matched after migration. The new roster and all original tables are empty pending classroom provisioning. Verified seven tables with forced RLS, three validated student foreign keys, a non-superuser runtime with no RLS bypass and no schema USAGE for anon, authenticated or service_role.
+
+December 12, 2026 · b0091e5 · disposable synthetic fixtures
+
+PostgreSQL: bash tests/run_postgres.sh --check-recovery
+looply.create_receipts  1 rows  SHA-256 67932e9ce91aa5995a6986b47c79043b27e9b0aaa49ce8089658c76d705994bc  MATCH
+looply.incentives  1 rows  SHA-256 90bfbc779e882de0fe468b513641f4411eb9cbd5cc179f6938e9437e25c7c3c3  MATCH
+looply.point_ledger  2 rows  SHA-256 b2771183d2ac1048a6a1df80a3f2e8d9c8df7287ef5daf8939aee6d9c9c25c55  MATCH
+looply.requests  1 rows  SHA-256 4902d65c43b29cb9ecca10cc8daf360acc70d30100f009745383d14a21250f4f  MATCH
+looply.student_profiles  1 rows  SHA-256 7b4f640e2143fe642d58a2492445c35aba6213ef788aedac70eda4ce554e2f18  MATCH
+looply.submissions  1 rows  SHA-256 8c34803f27c894dbcb37d71cdb08c7717de40e1268a6d95b1dab37849d282222  MATCH
+looply.undo_changes  2 rows  SHA-256 a9a3f9bbcc43e1aa2d4d594ce1e0c5d060c96a12de7def088eac5b2ef6035767  MATCH
+Verified original receipt, wallet, new identity sequence, cancellation and undo on the restored copy.
+
+Offline SQLite: seeded an isolated demo, signed in as checker, issued a create with a fresh request ID, and copied the database with SQLite backup into a snapshot and then a separate empty file. Before any login on the restored copy, compared row counts and SHA-256 of JSON rows ordered by rowid in every application table. SQLite integrity_check returned ok.
+account_roles 5 ea2706a0d96d362ad62a60b11e27350d11e26596662e6117b39d88a018ade8f9 MATCH
+accounts 5 81d019b789e458944d08a71fe398137947aa4132a4ec8fae69e768e41328e83b MATCH
+audit_log 2 0aa0c5e8326c0c485b8353938f0606216696662688f99cf4c7e3bb311e7a818d MATCH
+create_receipts 1 8e3c7c7fde283ab34f084c39ab3267765e156e4b1882f99b7f0b19e812bef53c MATCH
+incentives 1 47a6c3883035706caea443cd821a901e0b9056fa289886f54c295e1dc42cb8cb MATCH
+permissions 0 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945 MATCH
+point_ledger 1 72ae4cc184ba21569cb71171a40422539279003e447312db669403146d13a8d6 MATCH
+requests 1 fafb2f91af324ffe96ef15ac1ea8ab0c2a12ca317a8d6ee6e862a68d840661a8 MATCH
+role_permissions 0 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945 MATCH
+roles 5 ffa808f59651dde6dd75534123a0904576c52935721996e09dcdac86256a2c28 MATCH
+sessions 1 7d6ca0c358cb8e60fa29b26d615dee06437ebfd7a2cccc3d7ac7cccb59339d06 MATCH
+student_profiles 1 8e8f62b300d7d740c6f0c501d34a33565183ac3746ca1784e606e0236b7de19e MATCH
+submissions 2 b978cafd3fb13d8e9e77060c5b05d23af82054f27d89ed56248c3105b9884e2a MATCH
+undo_changes 1 a40e208b6fbcee742c486e83999ffae526f47e9bf62dc032354a1b1568b74f88 MATCH
+Restored copy: fresh checker and administrator login, identical receipt on replay, audit.verify passed for 5 entries.
+No encrypted confidential field exists in this baseline. The audit check used the released SHA-256 chain. Recovery of ciphertext, its independent key and HMAC records remains untested.

@@ -1,0 +1,4 @@
+task,scope,optimistic_hours,most_likely_hours,pessimistic_hours
+Reconcile the manuscript,Compare the final trace and participant records against Parts I and III,0.5,1,2
+Regenerate release evidence,Run tests and scans and reconcile changes in outcomes,0.25,0.5,1.5
+Validate submission archives,Check both extracted archives against the approved tag,0.25,0.75,2
