@@ -141,9 +141,11 @@ class DemoGateway:
         return method
 
     def _capabilities(self, roles, store=None):
-        """Load permissions from the database, falling back to the static catalog."""
+        """Load permissions from the database, falling back only when no catalog exists."""
         store = store or self._repo(None)
         normalized = rbac.normalize_roles(roles)
+        catalog = getattr(store, "has_permission_catalog", None)
+        catalog_present = callable(catalog) and bool(catalog())
         loaded: set[str] = set()
         try:
             loader = getattr(store, "capabilities_for_roles", None)
@@ -152,9 +154,11 @@ class DemoGateway:
             else:
                 for role in normalized:
                     loaded.update(self._method(store, "list_permissions")(role))
-        except Exception as exc:  # noqa: BLE001 -- fall back to the static matrix
+        except Exception as exc:  # noqa: BLE001 -- fail closed when a catalog exists
             LOGGER.warning("RBAC catalog could not be read (%s).", type(exc).__name__)
-            loaded.clear()
+            return set() if catalog_present else rbac.capabilities_for(roles)
+        if catalog_present:
+            return loaded
         return loaded or rbac.capabilities_for(roles)
 
     def _can(self, roles, operation, store=None):
@@ -306,6 +310,7 @@ class DemoGateway:
             self._audit_denial("anonymous", "session.login", username or "unknown", "denied")
             raise ServiceFailure(401, "The username or password was not accepted.")
         if _status(account) not in ACTIVE:
+            self._audit_denial(_account_id(account), "session.login", username, "denied")
             raise ServiceFailure(403, "This account is not active yet.")
         self._login_failures.pop(username, None)
         if auth.needs_rehash(account.get("password_hash") or ""):
@@ -409,6 +414,7 @@ class DemoGateway:
         if "account.read" in capabilities:
             for row in accounts:
                 row = dict(row)
+                row.pop("password_hash", None)
                 row["role"] = rbac.primary_role(_roles(row))
                 row["roles"] = _roles(row)
                 row["display_name_masked"] = crypto.FieldCipher.mask(

@@ -182,6 +182,23 @@ def test_login_locks_after_five_failures():
     )
 
 
+def test_inactive_login_is_audited_as_denied():
+    """A correct password for a pending account still produces a denied event."""
+    store = FakeStore()
+    service = DemoGateway(store=store, seed=False)
+    store.create_account(
+        "pending-id", "pending.user", "Pending User", auth.hash_password(PASSWORD), "pending"
+    )
+    store.assign_role("pending-id", "student")
+    with pytest.raises(ServiceFailure) as error:
+        service.login({"username": "pending.user", "password": PASSWORD})
+    assert error.value.status == 403
+    assert any(
+        row["action"] == "session.login" and row["outcome"] == "denied"
+        for row in store.audit
+    )
+
+
 def test_permissions_are_read_from_the_database(tmp_path, monkeypatch):
     monkeypatch.setenv("FLET_APP_STORAGE_DATA", str(tmp_path))
     monkeypatch.setenv("LOOPLY_DEMO_PASSWORD", PASSWORD)
@@ -198,6 +215,11 @@ def test_permissions_are_read_from_the_database(tmp_path, monkeypatch):
     assert service._can(["student"], "submission.read") is False
     assert "submission.read" not in service.workspace(token)["capabilities"]
 
+    connection.execute("DELETE FROM role_permissions WHERE role='student'")
+    connection.commit()
+    assert service._can(["student"], "submission.read") is False
+    assert service.workspace(token)["capabilities"] == []
+
 
 def test_confidential_display_is_encrypted_and_masked(tmp_path, monkeypatch):
     monkeypatch.setenv("FLET_APP_STORAGE_DATA", str(tmp_path))
@@ -208,6 +230,7 @@ def test_confidential_display_is_encrypted_and_masked(tmp_path, monkeypatch):
     account = next(row for row in view["accounts"] if row["username"] == "leaf.student")
     assert account["display_name"] == "Leaf Student"
     assert account["display_name_masked"] == "L***"
+    assert "password_hash" not in account
 
     connection = service._repo(None).connection
     stored = connection.execute(
@@ -296,3 +319,30 @@ def test_hmac_chain_detects_tampering(tmp_path, monkeypatch):
 
     result = service.command(token, "audit.verify", {})
     assert result["valid"] is False
+
+
+def test_audit_verifier_rejects_legacy_downgrade_and_missing_hash():
+    """A keyed verifier must not accept an unkeyed replacement or a blank digest."""
+    key = b"review-key" * 4
+    row = {
+        "id": 1,
+        "actor_id": "pine.admin",
+        "action": "account.assign_role",
+        "object": "leaf.student",
+        "outcome": "allowed",
+        "at": "2026-12-13T00:00:00+00:00",
+        "prev_hash": "",
+    }
+    row["entry_hash"] = audit.chain_hash(
+        "", row["actor_id"], row["action"], row["object"], row["outcome"], row["at"], key
+    )
+    assert audit.verify_rows([row], key) == (True, 1)
+
+    downgraded = dict(
+        row,
+        entry_hash=audit.chain_hash(
+            "", row["actor_id"], row["action"], row["object"], row["outcome"], row["at"], None
+        ),
+    )
+    assert audit.verify_rows([downgraded], key)[0] is False
+    assert audit.verify_rows([dict(row, entry_hash="")], key) == (False, 0)

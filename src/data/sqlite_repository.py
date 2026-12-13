@@ -759,6 +759,13 @@ class SQLiteBusinessRepository:
         ).fetchall()
         return [row["permission"] for row in rows]
 
+    def has_permission_catalog(self):
+        """Report whether permission rows exist, even if a role currently has no grants."""
+        return (
+            self.connection.execute("SELECT 1 FROM permissions LIMIT 1").fetchone()
+            is not None
+        )
+
     def capabilities_for_roles(self, roles):
         """Return the database-backed permission union for the supplied role labels."""
         found: set[str] = set()
