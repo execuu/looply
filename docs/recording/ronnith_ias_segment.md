@@ -1,9 +1,10 @@
 # Ronnith — CS 319 IAS recording segment
 
-**Target:** 5–6 minutes inside the uncut IAS recording, on camera, from the final tag.  
-**Scope:** identity lifecycle, RBAC enforcement and audit integrity.  
+**Target:** 5–6 minutes inside the uncut IAS recording, on camera, from the released `v1.0.2`
+archive.
+**Scope:** identity lifecycle, RBAC enforcement and audit integrity.
 **Rule:** show the real application and real command output; do not narrate a result the demo did
-not produce. Re-record from the final tag; the security branch must be merged first.
+not produce. Re-record from the final tag; the security work is merged in `v1.0.2`.
 
 ## Before recording
 
@@ -71,8 +72,9 @@ copy; the tamper test is the reproducible evidence.
 
 ## 5:00–5:40 — Honest close
 
-- Name the remaining gaps: the BIA/RTO and full restore runbook, PT01–PT10, representative or
-  simulated UAT, and the three course recordings.
+- Name the remaining gaps honestly: the human Settings-CA walkthrough record, PT09 key-loader
+  fail-closed hardening, the external peer exchange, representative-user UAT and the three course
+  recordings.
 - State what you personally reviewed and what you changed in the security follow-up.
 - End with the file and test names so an assessor can find them:
   `src/security/auth.py`, `src/security/rbac.py`, `src/security/audit.py`,
@@ -82,6 +84,7 @@ copy; the tamper test is the reproducible evidence.
 ## Do not claim
 
 - Do not call the auditor a write role.
-- Do not claim the BIA/RTO or full restore runbook is complete; only the backup test is shown.
+- Do not claim a production RTO/RPO or a completed external penetration test; only the demonstrated
+  offline restore and internal checks are shown.
 - Do not present the developer checks as user acceptance testing.
 - Do not claim AI output as unaided personal work; the approval and disclosure are on record.
