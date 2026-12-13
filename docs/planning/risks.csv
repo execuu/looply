@@ -1,0 +1,6 @@
+id,risk,likelihood,impact,review_date,observation,response
+R1,Native build delay,4,5,2026-12-12,APK build and emulator launch recorded,Retain artifact and rerun on final code
+R2,UAT scheduling,4,4,2026-12-12,Dane has no participant records yet,Schedule three participants and preserve observed outcomes
+R3,Classroom host unavailable,3,5,2026-12-12,Offline demo cycle passes while classroom HTTPS acceptance is open,Rehearse access and reconnect on target LAN
+R4,Missing historical LT material,4,4,2026-12-12,Earlier manuscript reports missing midterm and LT5–7 originals,Disclose provenance and retain current measurements
+R5,Tag and deadline conflict,3,5,2026-12-12,Existing tags share b0091e5 and written exception is absent,Keep tags intact and obtain written decision
