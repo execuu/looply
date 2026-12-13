@@ -11,7 +11,7 @@ TC-009,REQ-F-009,Test,One test course and a cost of two produce one browsable of
 TC-010,REQ-F-010,Test,Changing a cost from two to three affects newly created requests.,Planned,
 TC-011,REQ-F-011,Test,The offer disappears from the active catalog and its existing requests remain readable.,Planned,
 TC-012,REQ-F-012,Test,A two-course fixture returns only the selected course in the filtered results.,Planned,
-TC-013,REQ-F-013,Test,A saved draft is visible to its owner and reserves zero points.,Planned,
+TC-013,REQ-F-013,Test,A saved draft is visible to its owner and reserves zero points.,Partial; A1 fixed on branch; release retest pending,The v1.0.0 release had no Start request control (A1). The branch renders it from the workspace capability; native create/submit retest pending.
 TC-014,REQ-F-014,Test,A different selected incentive is saved before submission.,Planned,
 TC-015,REQ-F-015,Test,The draft disappears and a persisted undo can restore it after relaunch.,Planned,
 TC-016,REQ-F-016,Test,"With balance ten and cost four, submission holds four; duplicate submission holds no more.",Pass,
@@ -19,18 +19,18 @@ TC-017,REQ-F-017,Test,An empty balance or failed eligibility condition produces 
 TC-018,REQ-F-018,Test,Approval spends the four held points once; repeating it adds no debit.,Pass,PostgreSQL suite and headless console payload; three-user UAT pending.
 TC-019,REQ-F-019,Test,An eligible cancellation or rejection restores four available points once.,Pass,PostgreSQL suite.
 TC-020,REQ-F-020,Test,A submitted request cannot become Applied; an approved one can after confirmation.,Pass,PostgreSQL suite and headless invalid-transition test; three-user UAT pending.
-TC-021,REQ-F-021,Test,A filter for Submitted omits Draft requests and other students’ private records.,Pass,Headless workspace and console filters; protected end-to-end run pending.
+TC-021,REQ-F-021,Test,A filter for Submitted omits Draft requests and other students’ private records.,Partial,The signed-in release shows scoped request rows. The existing filter test selects Draft and uses one workspace. The combined Submitted and second-student criterion still needs evidence.
 TC-022,REQ-F-022,Test,One verification updates all three subscribed views without a manual refresh.,Planned,
-TC-023,REQ-F-023,Test,Restart then undo each enabled destructive or status action; reconcile records and points.,Planned,
-TC-024,REQ-F-024,Test,A second launch restores all three choices without affecting another user.,Component passed with two fictional workspace responses; signed-in classroom run pending,
+TC-023,REQ-F-023,Test,Restart then undo each enabled destructive or status action; reconcile records and points.,Partial,"After restarting the host and native client, undo restored request 1 to submitted at version 4. Remaining destructive and status actions await restart coverage."
+TC-024,REQ-F-024,Test,A second launch restores all three choices without affecting another user.,Pass,A fresh signed-in browser session restored all three values. A second account on the same origin and profile showed its defaults. See developer-acceptance.md.
 TC-025,REQ-F-025,Test,Two students with three and five accepted bottles give eight bottles and two participants.,Planned,
 TC-026,REQ-PERF-001,Test,Time 20 warm queries on the test LAN using 200 fictional records; report the distribution.,Planned,
 TC-027,REQ-PERF-002,Test,"Time 20 successful writes from the desktop client on the test LAN, including confirmation.",Planned,
-TC-028,REQ-USE-001,Demonstration,"Complete the draft and submit flow with Tab, Shift+Tab, Enter and a visible focus indicator.",Planned,
-TC-029,REQ-USE-002,Demonstration,"Measure normal text in both themes on login, dashboard and request screens against WCAG 2.1 AA.",Planned,
-TC-030,REQ-IF-001,Demonstration,Open both layouts; all core actions and field errors remain accessible without clipped text.,Planned,
-TC-031,REQ-IF-002,Demonstration,"Linux desktop, native Android and dynamic browser complete the same fictional request on the LAN.",Planned,
-TC-032,REQ-IF-003,Demonstration,"After one client saves, a second authorized client can reopen the record on the same dataset.",Planned,
+TC-028,REQ-USE-001,Demonstration,"Complete the draft and submit flow with Tab, Shift+Tab, Enter and a visible focus indicator.",Partial; A1 fixed on branch; full keyboard path retest pending,"Tab, Shift+Tab and Enter submitted the seeded draft on v1.0.0. New draft creation was unavailable (A1). The branch renders Start request; full keyboard retest pending."
+TC-029,REQ-USE-002,Demonstration,"Measure normal text in both themes on login, dashboard and request screens against WCAG 2.1 AA.",Partial,"Six rendered body-text samples across login, dashboard and requests measured 6.41:1 light and 8.11:1 dark. Further text/control states remain unmeasured."
+TC-030,REQ-IF-001,Demonstration,Open both layouts; all core actions and field errors remain accessible without clipped text.,Partial; A2 fixed on branch; release retest pending,v1.0.0 rendered 360 px and 1280 px but the 1280 px undo checkbox label overflowed (A2). The branch uses a short checkbox label and a wrapping explanation; retest pending.
+TC-031,REQ-IF-002,Demonstration,"Linux desktop, native Android and dynamic browser complete the same fictional request on the LAN.",Partial,The browser submitted and the Linux source client approved the same request. The Linux package failed to connect on this host (A3). Android and classroom LAN remain unverified.
+TC-032,REQ-IF-003,Demonstration,"After one client saves, a second authorized client can reopen the record on the same dataset.",Partial,The native instructor reopened request 1 submitted by the browser student. This run used the SQLite demo host. The protected PostgreSQL client path remains unverified.
 TC-033,REQ-DATA-001,Test,An invalid foreign key is refused; a referenced incentive can be archived without record loss.,Pass,
 TC-034,REQ-CON-001,Inspection,Inspect all seeded records and screenshots before release; only synthetic identities and marks appear.,Planned,
 TC-035,REQ-SEC-001,Test,"The next protected call after logout, expiry or deactivation is denied.",Pass,Gateway tests cover logout and expiry. An active SQLite session received 401 on its next request after deactivation. See docs/evidence/sqlite-account-checks.txt.
