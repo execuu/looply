@@ -5,7 +5,7 @@ import sqlite3
 import sys
 from pathlib import Path
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 SCHEMA_PATH = Path(__file__).with_name("demo_schema.sql")
 DATABASE_NAME = "looply-demo.db"
 
@@ -26,6 +26,11 @@ def _data_directory() -> Path:
     if sys.platform == "darwin":
         return Path.home() / "Library" / "Application Support" / "LOOPLY"
     return Path.home() / ".local" / "share" / "looply"
+
+
+def data_directory() -> Path:
+    """Return the per-user folder that holds the demo database and key files."""
+    return _data_directory()
 
 
 def demo_database_path() -> Path:

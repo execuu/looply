@@ -13,6 +13,6 @@ The test run used application code b0091e5, the v1.0.0 baseline. The disposable 
 
 Coverage gaps include business command fallback handling, client error handling and workspace validation, refresh and retry branches. Preferences and instructor viewmodels also have missed branches. The coverage report lists exact missed lines and arcs. Assess them alongside the unexecuted classroom tasks before accepting the release.
 
-Bandit reported three medium-confidence, medium-severity B608 findings in the SQLite repository. The three findings remain open for review. A fresh pip-audit run on requirements.txt reported no known vulnerabilities. Current scans and passing tests alone cannot certify the security gates.
+Bandit's three B608 findings in the SQLite repository were reviewed: the dynamic SQL uses allowlisted table and column names and bound values, and the reviewed lines carry `# nosec B608` justifications. A fresh pip-audit run on requirements.txt reports no known vulnerabilities after the cryptography upgrade. Current scans and passing tests alone cannot certify the remaining classroom and IAS gates.
 
 [Pytest](../evidence/pytest.txt) · [Coverage detail](../evidence/coverage.txt) · [Strict trace](../evidence/trace_release.txt) · [Self-review list](https://github.com/execuu/looply/issues?q=is%3Aissue+label%3Aself-review)

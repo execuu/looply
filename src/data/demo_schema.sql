@@ -111,6 +111,13 @@ CREATE TABLE IF NOT EXISTS accounts (
     created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
 
+CREATE TABLE IF NOT EXISTS confidential_fields (
+    account_id TEXT NOT NULL REFERENCES accounts(account_id) ON DELETE CASCADE,
+    field TEXT NOT NULL CHECK (length(field) BETWEEN 1 AND 80),
+    ciphertext TEXT NOT NULL CHECK (length(ciphertext) BETWEEN 1 AND 4096),
+    PRIMARY KEY (account_id, field)
+);
+
 CREATE TABLE IF NOT EXISTS roles (
     role TEXT PRIMARY KEY CHECK (length(role) BETWEEN 1 AND 80)
 );
@@ -159,4 +166,4 @@ CREATE INDEX IF NOT EXISTS point_ledger_student_id_idx ON point_ledger (student_
 CREATE INDEX IF NOT EXISTS sessions_account_id_idx ON sessions (account_id);
 CREATE INDEX IF NOT EXISTS audit_log_actor_id_idx ON audit_log (actor_id, id);
 
-PRAGMA user_version = 1;
+PRAGMA user_version = 2;

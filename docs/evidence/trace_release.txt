@@ -1,15 +1,6 @@
 Requirements: 38; acceptance cases: 38.
-Recorded as implemented: 9; cases recorded as passed: 9.
-Release trace check: 68 error(s).
-REQ-F-001: release status is 'Planned; release evidence pending'
-REQ-F-001: release implementation path is missing
-REQ-F-001 / TC-001: release acceptance result is not passing
-REQ-F-002: release status is 'Planned; release evidence pending'
-REQ-F-002: release implementation path is missing
-REQ-F-002 / TC-002: release acceptance result is not passing
-REQ-F-003: release status is 'Planned; release evidence pending'
-REQ-F-003: release implementation path is missing
-REQ-F-003 / TC-003: release acceptance result is not passing
+Recorded as implemented: 16; cases recorded as passed: 16.
+Release trace check: 47 error(s).
 REQ-F-004: release status is 'Partial; protected end-to-end run pending'
 REQ-F-004 / TC-004: release acceptance result is not passing
 REQ-F-007: release status is 'Partial; protected end-to-end run pending'
@@ -24,18 +15,18 @@ REQ-F-011: release status is 'Partial; protected end-to-end run pending'
 REQ-F-011 / TC-011: release acceptance result is not passing
 REQ-F-012: release status is 'Partial; protected end-to-end run pending'
 REQ-F-012 / TC-012: release acceptance result is not passing
-REQ-F-013: release status is 'Partial; protected end-to-end run pending'
+REQ-F-013: release status is 'Partial; A1 fixed on acceptance branch; release retest pending'
 REQ-F-013 / TC-013: release acceptance result is not passing
 REQ-F-014: release status is 'Partial; protected end-to-end run pending'
 REQ-F-014 / TC-014: release acceptance result is not passing
 REQ-F-015: release status is 'Partial; protected end-to-end run pending'
 REQ-F-015 / TC-015: release acceptance result is not passing
+REQ-F-021: release status is 'Partial; alternate-student filter case pending'
+REQ-F-021 / TC-021: release acceptance result is not passing
 REQ-F-022: release status is 'Partial; protected end-to-end run pending'
 REQ-F-022 / TC-022: release acceptance result is not passing
-REQ-F-023: release status is 'Partial; protected end-to-end run pending'
+REQ-F-023: release status is 'Partial; approval undo after restart verified'
 REQ-F-023 / TC-023: release acceptance result is not passing
-REQ-F-024: release status is 'Partial; local profile persistence verified; classroom sign-in pending'
-REQ-F-024 / TC-024: release acceptance result is not passing
 REQ-F-025: release status is 'Planned; release evidence pending'
 REQ-F-025 / TC-025: release acceptance result is not passing
 REQ-PERF-001: release status is 'Planned; release evidence pending'
@@ -44,28 +35,16 @@ REQ-PERF-001 / TC-026: release acceptance result is not passing
 REQ-PERF-002: release status is 'Planned; release evidence pending'
 REQ-PERF-002: release implementation path is missing
 REQ-PERF-002 / TC-027: release acceptance result is not passing
-REQ-USE-001: release status is 'Planned; release evidence pending'
+REQ-USE-001: release status is 'Partial; A1 fixed on acceptance branch; full keyboard path retest pending'
 REQ-USE-001 / TC-028: release acceptance result is not passing
-REQ-USE-002: release status is 'Planned; release evidence pending'
+REQ-USE-002: release status is 'Partial; normal-text samples meet 4.5 to 1'
 REQ-USE-002 / TC-029: release acceptance result is not passing
-REQ-IF-001: release status is 'Planned; release evidence pending'
+REQ-IF-001: release status is 'Partial; A2 fixed on acceptance branch; release retest pending'
 REQ-IF-001 / TC-030: release acceptance result is not passing
-REQ-IF-002: release status is 'Planned; release evidence pending'
+REQ-IF-002: release status is 'Partial; Linux source and browser passed locally; Linux package connection failed'
 REQ-IF-002 / TC-031: release acceptance result is not passing
-REQ-IF-003: release status is 'Planned; release evidence pending'
+REQ-IF-003: release status is 'Partial; shared SQLite record observed'
 REQ-IF-003 / TC-032: release acceptance result is not passing
 REQ-CON-001: release status is 'Planned; release evidence pending'
 REQ-CON-001: release implementation path is missing
 REQ-CON-001 / TC-034: release acceptance result is not passing
-REQ-SEC-001: release status is 'Planned; release evidence pending'
-REQ-SEC-001: release implementation path is missing
-REQ-SEC-001 / TC-035: release acceptance result is not passing
-REQ-SEC-002: release status is 'Planned; release evidence pending'
-REQ-SEC-002: release implementation path is missing
-REQ-SEC-002 / TC-036: release acceptance result is not passing
-REQ-SEC-003: release status is 'Planned; release evidence pending'
-REQ-SEC-003: release implementation path is missing
-REQ-SEC-003 / TC-037: release acceptance result is not passing
-REQ-SEC-004: release status is 'Planned; release evidence pending'
-REQ-SEC-004: release implementation path is missing
-REQ-SEC-004 / TC-038: release acceptance result is not passing

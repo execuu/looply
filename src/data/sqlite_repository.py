@@ -115,8 +115,8 @@ class SQLiteBusinessRepository:
         table = TABLES.get(kind)
         if table is None:
             raise BusinessError("Unknown record type.")
-        row = self.connection.execute(
-            "SELECT * FROM " + table + " WHERE id = ?", (id,)
+        row = self.connection.execute(  # nosec B608 -- table is allowlisted; values are parameters
+            "SELECT * FROM " + table + " WHERE id = ?", (id,)  # nosec B608
         ).fetchone()
         if row is None:
             raise BusinessError("Record unavailable.")
@@ -137,8 +137,8 @@ class SQLiteBusinessRepository:
         if table is None:
             raise BusinessError("Unknown record type.")
         assignments = ", ".join(name + " = ?" for name in fields)
-        row = cursor.execute(
-            "UPDATE " + table + " SET " + assignments + ", version = version + 1 "
+        row = cursor.execute(  # nosec B608 -- table and fields are allowlisted; values are parameters
+            "UPDATE " + table + " SET " + assignments + ", version = version + 1 "  # nosec B608
             "WHERE id = ? RETURNING *",
             (*fields.values(), id),
         ).fetchone()
@@ -189,8 +189,8 @@ class SQLiteBusinessRepository:
             )
             conditions.append("instr(" + expression + ", ?) > 0")
             params.append(search.strip().lower())
-        rows = self.connection.execute(
-            "SELECT * FROM " + table + " WHERE " + " AND ".join(conditions)
+        rows = self.connection.execute(  # nosec B608 -- table/columns are allowlisted; values are parameters
+            "SELECT * FROM " + table + " WHERE " + " AND ".join(conditions)  # nosec B608
             + " ORDER BY id DESC",
             params,
         ).fetchall()
@@ -700,6 +700,30 @@ class SQLiteBusinessRepository:
                 raise BusinessError("Account unavailable.")
             return dict(row)
 
+    def set_confidential_field(self, account_id, field, ciphertext):
+        """Persist an encrypted confidential value separately from the account label."""
+        with self._store() as cursor:
+            cursor.execute(
+                """INSERT INTO confidential_fields(account_id, field, ciphertext)
+                   VALUES (?,?,?)
+                   ON CONFLICT(account_id, field)
+                   DO UPDATE SET ciphertext=excluded.ciphertext""",
+                (
+                    _identity(account_id),
+                    _text(field, "confidential field", 80),
+                    _text(ciphertext, "confidential ciphertext", 4096),
+                ),
+            )
+
+    def get_confidential_field(self, account_id, field):
+        """Return one encrypted confidential value, or None when it was not stored."""
+        row = self.connection.execute(
+            """SELECT ciphertext FROM confidential_fields
+               WHERE account_id=? AND field=?""",
+            (_identity(account_id), _text(field, "confidential field", 80)),
+        ).fetchone()
+        return None if row is None else row["ciphertext"]
+
     def assign_role(self, account_id, role):
         """Link a role label to an account, creating the label if the catalog is new."""
         account = _identity(account_id)
@@ -734,6 +758,39 @@ class SQLiteBusinessRepository:
             (_text(role, "role", 80),),
         ).fetchall()
         return [row["permission"] for row in rows]
+
+    def has_permission_catalog(self):
+        """Report whether permission rows exist, even if a role currently has no grants."""
+        return (
+            self.connection.execute("SELECT 1 FROM permissions LIMIT 1").fetchone()
+            is not None
+        )
+
+    def capabilities_for_roles(self, roles):
+        """Return the database-backed permission union for the supplied role labels."""
+        found: set[str] = set()
+        for role in roles or ():
+            found.update(self.list_permissions(role))
+        return sorted(found)
+
+    def seed_rbac(self, catalog):
+        """Persist the roles, permissions and role-permission matrix as data."""
+        if not isinstance(catalog, dict):
+            raise BusinessError("The RBAC catalog must be a mapping.")
+        with self._store() as cursor:
+            for role, permissions in catalog.items():
+                label = _text(role, "role", 80)
+                cursor.execute("INSERT OR IGNORE INTO roles(role) VALUES (?)", (label,))
+                for permission in sorted(permissions):
+                    value = _text(permission, "permission", 120)
+                    cursor.execute(
+                        "INSERT OR IGNORE INTO permissions(permission) VALUES (?)", (value,)
+                    )
+                    cursor.execute(
+                        """INSERT OR IGNORE INTO role_permissions(role, permission)
+                           VALUES (?,?)""",
+                        (label, value),
+                    )
 
     def create_session(self, token_hash, account_id, expires_at):
         """Persist a session issued by the gateway using a non-reversible token hash."""
@@ -771,21 +828,25 @@ class SQLiteBusinessRepository:
             return dict(row)
 
     def append_audit(self, actor_id, action, object_name, outcome, *, prev_hash=None,
-                     entry_hash=None):
+                     entry_hash=None, at=None):
         """Append one audit row supplied by the gateway, including optional chain hashes."""
         hashes = (prev_hash, entry_hash)
         if any(value is not None and not isinstance(value, str) for value in hashes):
             raise BusinessError("Audit chain hashes must be text.")
+        if at is not None and not isinstance(at, str):
+            raise BusinessError("Audit timestamps must be text.")
         with self._store() as cursor:
             row = cursor.execute(
                 """INSERT INTO audit_log
-                    (actor_id, action, object, outcome, prev_hash, entry_hash)
-                   VALUES (?,?,?,?,?,?) RETURNING *""",
+                    (actor_id, action, object, outcome, at, prev_hash, entry_hash)
+                   VALUES (?,?,?,?,coalesce(?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),?,?)
+                   RETURNING *""",
                 (
                     _identity(actor_id),
                     _text(action, "audit action", 160),
                     _text(object_name, "audit object", 200),
                     _text(outcome, "audit outcome", 40),
+                    at,
                     prev_hash,
                     entry_hash,
                 ),

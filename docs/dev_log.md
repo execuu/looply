@@ -66,38 +66,33 @@ state also has to live outside the controls because every workspace publish rebu
 Keeping the transition rules in the gateway and importing `NEXT_STATES` instead of duplicating
 them made the allowed-target check short and consistent with the existing request view.
 
-### 13 December 2026 — Developer acceptance and the A1/A2 fixes
+## Ronnith S. Gornal — 13 December 2026
 
-**Observed.** The release acceptance run recorded in
-`docs/evidence/developer-acceptance.md` exercised the v1.0.0 tag on the Linux source client and
-Chromium at 1280 px and 360 px against the disposable SQLite host. It found three issues: A1, a
-student could not start a new request because the offer row's `allowed_actions` never contains
-`request.create`; A2, the external-gradebook checkbox label overflowed the 320 px undo dialog at
-1280 px; and A3, the packaged Linux client could not connect on this machine while the source
-client could. The run also recorded the keyboard path on an existing draft, restart/undo, settings
-isolation, and contrast samples. The acceptance record separates those release observations from
-the later branch retests.
+**Built.** I reviewed the security hardening branch (PR #26) and wrote the IAS security design,
+RBAC gate check, written-approval record and recording outline. My review fixes are in the
+stacked branch: remove `password_hash` from workspace account rows, make the permission catalog
+fail closed when a role has zero grants, reject a legacy unkeyed audit downgrade and a blank
+digest, and audit an inactive-account login refusal. I added regression tests for those cases.
 
-**Fixed.** A1 is fixed in `RecordViews._offer`: starting a request is a workspace capability, not
-an action on the incentive row, so the view now checks `request.create` in the workspace
-capabilities. A2 is fixed in `RecordViews.undo`: the checkbox has a short label and the
-external-gradebook explanation wraps as separate text. Three regression tests in
-`tests/test_acceptance_fixes.py` cover the host-shaped offer row, the capability denial, and the
-dialog layout. These are application UI fixes, not security-code changes.
+**Bugs and fixes.** The review found four concrete problems in the first hardening revision:
+the workspace returned each account's bcrypt hash; `_capabilities()` fell back to the static
+matrix when a role's grants were all revoked; `verify_rows()` accepted a legacy unkeyed digest
+when a key was supplied; and it skipped a blank `entry_hash` instead of failing. Each is now
+covered by a focused test. The lesson is that a "deny-by-default" claim has to survive an empty
+catalog, not only a missing catalog.
 
-**Still open or student-only.** A3 remains a release/packaging defect for Martinez. The disclosed
-simulated UAT still needs the CS 3110 instructor's written approval and three real participants;
-`docs/testing/uat_results.md` records no outcomes and invents none. `docs/policy_and_compliance.md`
-and `docs/test_and_pentest_report.md`, the other IAS documents and the recordings are student-written
-and AI-free, so they were not generated here. The review notes for Ronnith and Martinez in the
-acceptance record are evidence-based comments; Dane still has to perform and attribute the personal
-gateway review required by CS 319.
+**Still open.** A3 remains a release/packaging defect for Martinez. The disclosed simulated UAT
+is recorded in `docs/testing/uat_results.md`; it is an AI-operated role simulation, not three human
+participants, and no consent, comments, human times or representative-user outcomes are claimed.
+The security design and RBAC gate check exist; the four remaining IAS documents are AI-assisted
+drafts under the 13 December approval and need team review. The three recordings remain the
+members' own. Dane still has to perform and attribute the personal gateway review required by
+CS 319.
 
-**Verification.** `ruff check .` is clean. The local suite reports 156 passed and 27 skipped; the
-disposable PostgreSQL suite reports 183 passed. The structural trace check reports 0 errors for 38
-requirements and 38 cases; the strict release trace still reports 68 findings because the release
-statuses are honest partials and planned items. The acceptance evidence and release trace are
-under `docs/evidence/`.
+**Verification.** `ruff check .` clean; 166 headless tests passed and 27 skipped; 193
+disposable-PostgreSQL tests passed; layer check 0 violations; structural trace 38 requirements,
+38 cases, 16 recorded passes, 0 errors; the strict release trace reports 47 open diagnostics for
+the remaining unexecuted classroom and IAS items.
 
 **Simulated UAT.** The CS 3110 instructor's class chat approved simulated UAT applicants. I ran a
 disclosed API-level simulation against the disposable SQLite demo and recorded T1–T7 in
@@ -105,16 +100,22 @@ disclosed API-level simulation against the disposable SQLite demo and recorded T
 actions returned 403, the applied transition was undone, the checker verified 3 bottles, the
 student submitted a 2-point request and the final balance was 17. The record states plainly that
 this was an AI-operated role simulation, not three human participants; the representative-user
-requirement remains open. No human consent, comments, times or outcomes are claimed.
-I did not write the eight IAS documents. The class-chat approval covers simulated UAT applicants,
-not AI authorship of the IAS deliverables, and the plan keeps them student-written and AI-free.
-`docs/evidence/ias_evidence_index.md` maps the existing evidence to those documents for the
-student author.
+requirement remains open. The separate 13 December CS 319 approval permits AI assistance for the
+IAS security code and other deliverables with disclosure and team review; the remaining IAS
+documents are drafted under that approval and are not presented as unaided work.
 
 **What I learned.** Row-level `allowed_actions` describes what can be done to that row; creating a
 request is a workspace-level capability, so reusing the row whitelist for the offer button hid a
 core path. For the dialog, a long checkbox label does not wrap in the fixed-width shell; moving the
-explanation to a separate text control keeps the control inside the 320 px dialog. The larger lesson
-is to keep the release findings separate from branch fixes and to label simulated or developer
-acceptance honestly.
+explanation to a separate text control keeps the control inside the 320 px dialog. A permission
+system is only DB-backed if the service reloads it at decision time and fails closed when the
+loaded set is empty. Key management matters as much as the hash: the audit key must live outside
+the database and be backed up with the records, or the chain cannot be verified after a restore.
+A verifier that silently accepts the old format is a downgrade path, even if the new format is
+stronger. The larger lesson is to keep release findings separate from branch fixes and to label
+simulated or developer acceptance honestly.
 
+**Verification.** `ruff check .` clean; 166 headless tests passed and 27 skipped; 193
+disposable-PostgreSQL tests passed; layer check 0 violations; structural trace 38 requirements,
+38 cases, 16 recorded passes, 0 errors. Remaining honest gaps: the BIA/RTO and full restore
+runbook, PT01–PT10, representative/simulated UAT and the recordings.

@@ -6,8 +6,12 @@ import hmac
 import secrets
 from datetime import UTC, datetime, timedelta
 
+import bcrypt
+
 PBKDF2_ITERATIONS = 600_000
+BCRYPT_ROUNDS = 12
 MIN_PASSWORD_LENGTH = 12
+MAX_PASSWORD_BYTES = 72
 SESSION_HOURS = 8
 
 _COMMON = {
@@ -24,8 +28,8 @@ def validate_password(password: str) -> str:
     """Apply the shared password policy before a hash is stored."""
     if not isinstance(password, str) or len(password) < MIN_PASSWORD_LENGTH:
         raise ValueError(f"Use a password of at least {MIN_PASSWORD_LENGTH} characters.")
-    if len(password.encode("utf-8")) > 256:
-        raise ValueError("Use a password shorter than 256 bytes.")
+    if len(password.encode("utf-8")) > MAX_PASSWORD_BYTES:
+        raise ValueError(f"Use a password shorter than {MAX_PASSWORD_BYTES} bytes.")
     if password.casefold() in _COMMON:
         raise ValueError("Choose a less common password.")
     if password.strip() != password:
@@ -34,24 +38,20 @@ def validate_password(password: str) -> str:
 
 
 def hash_password(password: str) -> str:
-    """Return a salted PBKDF2-HMAC-SHA256 value suitable for the demo database."""
+    """Return a salted bcrypt value suitable for the demo database."""
     validate_password(password)
-    salt = secrets.token_bytes(16)
-    digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, PBKDF2_ITERATIONS)
-    return "$".join(
-        (
-            "pbkdf2_sha256",
-            str(PBKDF2_ITERATIONS),
-            base64.urlsafe_b64encode(salt).decode("ascii"),
-            base64.urlsafe_b64encode(digest).decode("ascii"),
-        )
+    return bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt(rounds=BCRYPT_ROUNDS)).decode(
+        "ascii"
     )
 
 
-def verify_password(password: str, encoded: str) -> bool:
-    """Compare a submitted password with a stored PBKDF2 value without leaking timing."""
-    if not isinstance(password, str) or not isinstance(encoded, str):
-        return False
+def needs_rehash(encoded: str) -> bool:
+    """Return true for legacy PBKDF2 hashes that should be upgraded on login."""
+    return not str(encoded or "").startswith(("$2a$", "$2b$", "$2y$"))
+
+
+def _verify_pbkdf2(password: str, encoded: str) -> bool:
+    """Verify the legacy PBKDF2 format retained for existing demo databases."""
     try:
         algorithm, iterations, salt_text, digest_text = encoded.split("$", 3)
         if algorithm != "pbkdf2_sha256":
@@ -64,6 +64,18 @@ def verify_password(password: str, encoded: str) -> bool:
     except (ValueError, TypeError):
         return False
     return hmac.compare_digest(actual, expected)
+
+
+def verify_password(password: str, encoded: str) -> bool:
+    """Compare a submitted password with a bcrypt or legacy PBKDF2 value."""
+    if not isinstance(password, str) or not isinstance(encoded, str):
+        return False
+    if encoded.startswith(("$2a$", "$2b$", "$2y$")):
+        try:
+            return bcrypt.checkpw(password.encode("utf-8"), encoded.encode("ascii"))
+        except (ValueError, TypeError):
+            return False
+    return _verify_pbkdf2(password, encoded)
 
 
 def new_token() -> str:
