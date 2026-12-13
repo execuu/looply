@@ -6,7 +6,7 @@
 **Prepared:** 12 December 2026  
 **Assigned facilitator:** Dane Jesimiell B. Rocil
 
-**Status:** Participant sessions are pending. The team reports approval for simulation, with written confirmation outstanding.
+**Status:** The CS 3110 instructor approved simulated UAT in the class chat (visible timestamp Friday 9:12 PM; screenshot supplied 13 December; transcription in `docs/evidence/uat-simulation.txt`). An AI-operated simulation is recorded in `uat_results.md`; representative-user sessions remain pending.
 
 ## 1. Purpose
 
@@ -21,7 +21,7 @@ cross-course rows, and it must not bypass the gateway's transition rules.
 
 ## 2. Participants
 
-For the planned simulation, retain the instructor’s written approval before running the session. Recruit three real people, assign fictional roles and label their results “Simulated UAT — not representative-user acceptance.” If written approval is unavailable, use three independent representative users under the original protocol below. Identify which protocol was used in each session record.
+The instructor’s written approval for simulated UAT applicants is recorded in `docs/evidence/uat-simulation.txt`. A simulation still uses real people acting as simulated participants; the 13 December AI-operated walkthrough is labelled separately and is not human-participant evidence. Recruit three real people, assign fictional roles and label their results “Simulated UAT — not representative-user acceptance.” If the simulation protocol is not used, recruit three independent representative users under the original protocol below. Identify which protocol was used in each session record.
 
 For representative-user acceptance, three users who are **not** members of the project team are required. Record
 only an anonymous participant ID, role and relevant experience. Do not record a student number,

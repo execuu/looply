@@ -1,6 +1,25 @@
 # Simulated UAT — not representative-user acceptance
 
-**Status on 12 December 2026:** The team reports instructor approval for simulation. Written confirmation is outstanding. No participant session records are available. T1–T7 have no observed participant outcomes.
+**Status on 13 December 2026:** The CS 3110 instructor's chat approval for simulated UAT applicants was received. An AI-operated API-level simulation of T1–T7 was run on 13 December and recorded in [`docs/evidence/uat-simulation.txt`](../evidence/uat-simulation.txt). No representative-user session was held. T1–T7 have simulated observations, not human participant outcomes.
+
+## Simulated session — 13 December 2026
+
+**Protocol:** disclosed simulation approved in the CS 3110 class chat (Friday 9:12 PM: “Good eve pips, you can simulate the UAT-applicants @everyone”). The original screenshot is retained by Dane; the transcription and full observation log are in [`uat-simulation.txt`](../evidence/uat-simulation.txt).
+
+**Method and limitation:** one AI operator executed four role scenarios (student, instructor, checker, auditor) against the disposable SQLite demo and the real `DemoGateway`. These are role simulations, not human participants and not representative users. The elapsed values are service-call durations, not human task times. No consent, human comments or representative-user acceptance is claimed.
+
+| Task | Simulated role | Observed outcome | Result |
+|---|---|---|---|
+| T1 Find a pending request | Instructor | Requests #1 and #2 were both `submitted` in the scoped queue. | Pass (simulated) |
+| T2 Approve a request | Instructor | Request #1 became `approved` at version 3. | Pass (simulated) |
+| T3 Reject another request | Instructor | Request #2 became `rejected` at version 3. | Pass (simulated) |
+| T4 Mark an approved request applied | Instructor | Request #1 became `applied` at version 4. | Pass (simulated) |
+| T5 Invalid action refused | Student + instructor | Approval by the student and applied-by-instructor on a submitted request both returned HTTP 403, “This status change is unavailable.” | Pass (refused) |
+| T6 Undo a status change | Instructor | The applied transition was undone with external confirmation; request #1 returned to `approved` at version 5. | Pass (simulated) |
+| T7 Checker-to-student handoff | Checker + student | 3 bottles verified; a 2-point offer was created; the student submitted a request. Final summary: balance 17, 23 bottles, request `submitted`. | Pass (simulated) |
+| Audit check | Auditor | `audit.verify` returned `{"valid": true, "checked": 16}`. | Pass (observed) |
+
+The earlier representative-user record is retained below. It has no human participant outcomes and must not be replaced by the simulation.
 
 ## Earlier instructor-acceptance record
 
@@ -66,15 +85,15 @@ the invalid-transition refusal, the decision payloads and the undo payload.
 
 ## Session record for the next run
 
-### Facilitator preflight (human actions, none completed yet)
+### Facilitator preflight for a human session
 
-- [ ] Attach the CS 3110 instructor's written approval for a disclosed simulated UAT.
+- [x] Attach the CS 3110 instructor's written approval for a disclosed simulated UAT. The chat transcription and source note are in `docs/evidence/uat-simulation.txt`; the original screenshot is retained by Dane.
 - [ ] Recruit three real people; do not use the three project members and do not invent participants.
-- [ ] Prepare the disposable fixture and record the exact served commit.
+- [x] Prepare the disposable fixture and record the exact served commit for the simulated run; repeat for any human session.
 - [ ] Obtain consent; use anonymous participant IDs and synthetic accounts only.
-- [ ] Run T1–T7; record outcome, elapsed time, impediment, comment, device and viewport.
+- [ ] Run T1–T7 with human participants and record their outcome, elapsed time, impediment, comment, device and viewport. The 13 December simulation is an AI-operated walkthrough, not a human session.
 - [ ] Retest any defect and keep the original observation next to the retest.
-- [ ] Label the record “Simulated UAT — not representative-user acceptance” unless independent representative users are used.
+- [x] Label the simulation record “Simulated UAT — not representative-user acceptance”.
 
 Use one row per participant and task, including T7. Leave the table empty until a person performs a task. Record protocol (approved simulation or representative users), approval reference where applicable, session date, commit, device/OS, viewport and consent before entering observations. Use anonymous IDs and synthetic account data.
 

@@ -1,0 +1,103 @@
+# Simulated UAT evidence
+
+**Date:** 13 December 2026 (Asia/Manila)  
+**Base:** `main` at `59c8536`; documentation branch `docs/simulated-uat`  
+**Code under test:** the A1/A2 acceptance fixes from `6116e7f` plus the current `main`  
+**Protocol:** disclosed simulated UAT, instructor-approved  
+**Status:** **Simulated UAT — not representative-user acceptance**
+
+## Approval record
+
+The CS 3110 class chat screenshot supplied by Dane shows this message from Tiffany in
+`BCS 3A - CS 3110 Software Engineering 1`:
+
+> Good eve pips, you can simulate the UAT-applicants @everyone
+
+The message timestamp visible in the screenshot is Friday 9:12 PM. The original screenshot is
+retained by Dane; this transcription is the repository record. The approval covers simulated UAT
+applicants, not AI authorship of the IAS documents or recordings.
+
+## Method and limitations
+
+This run is an **API-level role simulation operated by the AI**, not a session with three human
+participants. The disposable SQLite demo, the real `DemoGateway` authorization and the real
+business commands were used. The simulated roles were:
+
+| ID | Simulated role | Account |
+|---|---|---|
+| S1 | Student | `leaf.student` |
+| S2 | Instructor | `reed.instructor` |
+| S3 | Checker | `fern.checker` |
+| S4 | Auditor | `mint.auditor` |
+
+The S1–S4 labels are role scenarios, not people. No consent, personal data, human comments or
+representative-user acceptance is claimed. The elapsed values below are service-call durations,
+not human task times; they are recorded for completeness and should not be presented as human
+performance measurements. This run satisfies only the instructor-approved simulation disclosure.
+It does not satisfy the plan's separate three-representative-user requirement.
+
+## Environment
+
+- Disposable SQLite demo in a new temporary `FLET_APP_STORAGE_DATA` directory.
+- `DemoGateway` with the fictional seed and password `fictional-demo-only`.
+- Synthetic accounts: `leaf.student`, `reed.instructor`, `fern.checker`, `pine.admin`,
+  `mint.auditor`.
+- 20 verified bottles, 20 available EcoPoints, one seeded Quiz 1 offer (4 points, 2 places) and
+  one seeded draft request at the start.
+- `ruff check .`, the local suite and the disposable PostgreSQL suite were rerun separately; see
+  the verification section of `docs/testing/uat_results.md`.
+
+## Observed results
+
+| Step | Observation | Outcome |
+|---|---|---|
+| Preparation | S1 submitted seeded draft request #1 and created and submitted request #2 for the same 4-point offer. Starting balance 20; after both reservations 12. | Prepared |
+| T1 Find a pending request | S2 opened the instructor workspace; requests #1 and #2 were both `submitted`. | Pass (simulated) |
+| T2 Approve a request | S2 approved request #1; it became `approved` at version 3. | Pass (simulated) |
+| T3 Reject another request | S2 rejected request #2; it became `rejected` at version 3. | Pass (simulated) |
+| T4 Mark an approved request applied | S2 marked request #1 `applied` at version 4. | Pass (simulated) |
+| After T2–T4 | Student available balance was 16; request statuses were #1 `applied` and #2 `rejected`. | Observed |
+| T5 Invalid action refused | S1 attempted to approve a submitted request: HTTP 403, “This status change is unavailable.” S2 attempted to mark a submitted request applied: HTTP 403, same message. | Pass (refused) |
+| T6 Undo a status change | S2 undid the applied transition with `external_reversal_confirmed=true`; request #1 returned to `approved` at version 5. Balance remained 16. | Pass (simulated) |
+| T7 Checker-to-student handoff | S3 created and verified a 3-bottle hand-in for S1. S2 created a 2-point “Lab credit” offer. S1 created and submitted request #3 for it. Final student summary: balance 17, 23 accepted bottles, request #3 `submitted`. | Pass (simulated) |
+| Audit | S4 ran `audit.verify`: `{"valid": true, "checked": 16}`. | Pass (observed) |
+
+## Raw command transcript
+
+The full console transcript is retained at the end of this file. Service-call durations were all
+below 0.01 seconds except the first submission at 0.01 seconds. These are local API calls, not
+human interaction times.
+
+```text
+start balance 20
+offer 1 Quiz 1 4 2
+seeded draft 1 draft 1
+S1 submit seeded draft: OK (0.01s) {'id': 1, 'version': 2, 'undo_id': 'fadee068-c45b-4b10-944d-1cafd7893d3f'}
+S1 create second request: OK (0.00s) {'id': 2, 'version': 1, 'undo_id': None}
+S1 submit second request: OK (0.01s) {'id': 2, 'version': 2, 'undo_id': 'e83d6883-086a-4545-9796-d387c8424f9f'}
+T1 pending queue [(2, 'submitted'), (1, 'submitted')]
+T2 approve request: OK (0.00s) {'id': 1, 'version': 3, 'undo_id': '14cd2ef0-2889-4309-ac22-874474bf7377'}
+T3 reject request: OK (0.00s) {'id': 2, 'version': 3, 'undo_id': '52a4f84e-86c9-4086-8b8d-9f904c598538'}
+T4 mark approved request applied: OK (0.00s) {'id': 1, 'version': 4, 'undo_id': 'c0467ec1-b476-4ea9-82ed-db4879be46bd'}
+after T2-T4 {'balance': 16, 'statuses': [(1, 'applied'), (2, 'rejected')]}
+T6 undo candidates [('c0467ec1-b476-4ea9-82ed-db4879be46bd', 'Transition', True), ('52a4f84e-86c9-4086-8b8d-9f904c598538', 'Transition', False)]
+T6 undo applied transition: OK (0.00s) {'id': 1, 'version': 5, 'undo_id': None}
+after T6 {'id': 1, 'status': 'approved', 'version': 5, 'balance': 16}
+T7 checker creates hand-in: OK (0.01s) {'id': 2, 'version': 1, 'undo_id': None}
+T7 checker verifies hand-in: OK (0.00s) {'id': 2, 'version': 2, 'undo_id': 'e8509431-b48e-44c4-8e77-3ddb5d86e90b'}
+T7 instructor creates offer: OK (0.00s) {'id': 2, 'version': 1, 'undo_id': None}
+T7 student creates request: OK (0.00s) {'id': 3, 'version': 1, 'undo_id': None}
+T7 student submits request: OK (0.00s) {'id': 3, 'version': 2, 'undo_id': '08aa701e-63b5-48d6-992c-0193da65ce34'}
+T5 student attempts approval: REFUSED 403 (0.00s) This status change is unavailable.
+T5 instructor attempts applied on a submitted request: REFUSED 403 (0.00s) This status change is unavailable.
+T7 final summary {'balance': 17, 'bottles': 23, 'request_status': 'submitted'}
+audit result {'valid': True, 'checked': 16}
+```
+
+## Retest guidance
+
+This is a simulation record, not a representative-user session. Before any claim of UAT
+acceptance, three real participants must follow `docs/testing/uat_plan.md` and record their own
+outcomes, times, consent and comments. If the team keeps the approved simulation protocol, label
+every future result as “Simulated UAT — not representative-user acceptance” and do not describe
+the simulated roles as representative users.
