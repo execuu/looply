@@ -87,9 +87,10 @@ presented as unaided student work.
   team review; the recorded IAS demonstration remains the members' own.
   `docs/evidence/ias_evidence_index.md` maps the evidence and is not a substitute for the eight
   documents.
-- A1 (student request creation) and A2 (undo-dialog overflow) are fixed on the acceptance branch
-  with regression tests, but the packaged release has not been retested. A3 (packaged Linux client
-  connection) remains open for the release owner.
+- A1 (student request creation), A2 (undo-dialog overflow) and A3 (packaged Linux client
+  connection) are fixed on `main` with regression tests and a packaged Linux self-test. The
+  13 December package run passed health, CA trust, sign-in, workspace and the APK install/launch
+  check; the human Settings-CA walkthrough on the final downloaded binary remains for the team.
 - Fernet display-name encryption, account-row masking, the database/key backup script and a
   separate-folder restore drill are implemented. The key loader still needs the fail-closed
   hardening for an existing store.

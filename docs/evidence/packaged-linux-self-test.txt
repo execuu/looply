@@ -1,0 +1,41 @@
+Packaged Linux client acceptance evidence
+=========================================
+
+Date: 13 December 2026 (Philippine time)
+Workflow: Native packages, run 49102752150
+Run URL: https://github.com/execuu/looply/actions/runs/49102752150
+Pull request: #30 fix/packaged-client-a3
+Merged commit: d1ed625
+
+Environment
+-----------
+- Ubuntu 24.04 GitHub runner, Xvfb 1280x900.
+- Bundled host: looply-host-linux-x64.tar.gz extracted outside the checkout,
+  served on https://127.0.0.1:18765 with a one-day self-signed certificate.
+- Gateway: trusted SQLite demo profile (LOOPLY_DEMO=1, fictional password).
+- Client: looply-linux-x64.tar.gz extracted and run without Python in PATH.
+- The client received the host CA through LOOPLY_CA_FILE, which calls the same
+  LooplyClient.configure(origin, ca_pem) path used by the Settings origin/CA form.
+
+Host health
+-----------
+{"application":"LOOPLY","version":"1.0.0","accounts_available":true,"bootstrap_available":false}
+
+Packaged client self-test
+-------------------------
+{"account_id": "16fc4f9c-d9b5-4b0f-90d0-b0f39e20c56e", "capabilities": ["change.undo", "incentive.read", "request.create", "request.delete", "request.read", "request.transition", "request.update", "submission.read"], "health": {"accounts_available": true, "application": "LOOPLY", "bootstrap_available": false, "version": "1.0.0"}, "ok": true}
+
+Observed result
+---------------
+- HTTPS request with the supplied classroom CA succeeded.
+- Sign-in as leaf.student succeeded and returned an account ID.
+- The workspace request returned the student capabilities.
+- The separately launched packaged desktop displayed the LOOPLY workspace
+  (OCR: "LOOPLY", "CCS RECYCLING PROGRAM", "Return. Reuse. Reward.").
+- The APK build, install and launch job also passed in the same run.
+
+Status
+------
+The packaged-client CA path and the end-to-end Linux package are verified for
+the 1.0.2 candidate. The human Settings walkthrough on the final downloaded
+release binary remains a team acceptance step before the recordings.

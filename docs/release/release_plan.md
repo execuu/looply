@@ -12,13 +12,11 @@ Martinez coordinates the tag and uploads. Rocil verifies the packages and ZIPs. 
 
 ## Tag and build both source ZIPs
 
-The existing annotated v1.0.0 and ias-final tags both resolve to b0091e5. Keep v1.0.0 at its published commit. The selected follow-up is v1.0.2 for code changes, or v1.0.1 for documents and tools only. Moving ias-final and using the replacement tag for both courses require written instructor confirmation under the submission plan.
+The published annotated v1.0.0 and ias-final tags both resolve to b0091e5. Keep v1.0.0 at its published commit as the comparison baseline. The final code-changing release is v1.0.2; place ias-final on the same final commit and use that commit for the combined ZIP submitted to CCCS 106 and CS 319 and for the CS 3110 ZIP. The team records the instructor's 13 December AI-use approval in `docs/approvals/ias-ai-approval-2026-12-13.md`; the tag disposition is documented with the release evidence.
 
-Once the team receives the decision, record which exact tag each course accepts. Update the archive checker to validate that decision: the current script explicitly compares v1.0.0 with ias-final and requires identical archives. Build combined_team2_looply.zip and CS3110_Team2_FP.zip from their approved tags, check the required contents and size, and retain each archive’s SHA-256. Until the decision and release evidence are complete, b0091e5 is the verified code baseline.
+The archive checker now validates `v1.0.2` and `ias-final` and requires identical archives. Build `combined_team2_looply.zip` and `CS3110_Team2_FP.zip` from that commit, check the required contents and size, and retain each archive’s SHA-256. Until the final release evidence is complete, b0091e5 remains the published comparison baseline and v1.0.2 is the candidate.
 
-A December 12 preflight built both temporary archives from the published v1.0.0 tag and ran the submission checker. It stopped at the first missing required document, docs/bia_and_recovery.md. Neither archive was submitted.
-
-**Question for written confirmation.** May Team 2 keep its published v1.0.0 tag, place ias-final on the next code-changing release (v1.0.2), and use that commit for the combined ZIP submitted to CCCS 106 and CS 319, and for the CS 3110 ZIP? If CS 3110 instead requires a documents-only v1.0.1, please confirm the tag accepted for each classroom.
+A December 12 preflight built both temporary archives from the published v1.0.0 tag and stopped at the first missing required document, `docs/bia_and_recovery.md`. The final package now includes all eight IAS documents and the four SE evidence files; run the checker again on the v1.0.2 archives.
 
 Extract each ZIP into its own empty directory and open the manuscript. Repeat source setup in the extracted combined ZIP, using private settings supplied separately. Confirm that the instructor can access the public release, packages, README and checksum file. Publish the exact tag’s native artifacts and their hashes to the GitHub Release. Preserve the two original ZIPs and checksums.
 
