@@ -115,8 +115,8 @@ class SQLiteBusinessRepository:
         table = TABLES.get(kind)
         if table is None:
             raise BusinessError("Unknown record type.")
-        row = self.connection.execute(
-            "SELECT * FROM " + table + " WHERE id = ?", (id,)
+        row = self.connection.execute(  # nosec B608 -- table is allowlisted; values are parameters
+            "SELECT * FROM " + table + " WHERE id = ?", (id,)  # nosec B608
         ).fetchone()
         if row is None:
             raise BusinessError("Record unavailable.")
@@ -137,8 +137,8 @@ class SQLiteBusinessRepository:
         if table is None:
             raise BusinessError("Unknown record type.")
         assignments = ", ".join(name + " = ?" for name in fields)
-        row = cursor.execute(
-            "UPDATE " + table + " SET " + assignments + ", version = version + 1 "
+        row = cursor.execute(  # nosec B608 -- table and fields are allowlisted; values are parameters
+            "UPDATE " + table + " SET " + assignments + ", version = version + 1 "  # nosec B608
             "WHERE id = ? RETURNING *",
             (*fields.values(), id),
         ).fetchone()
@@ -189,8 +189,8 @@ class SQLiteBusinessRepository:
             )
             conditions.append("instr(" + expression + ", ?) > 0")
             params.append(search.strip().lower())
-        rows = self.connection.execute(
-            "SELECT * FROM " + table + " WHERE " + " AND ".join(conditions)
+        rows = self.connection.execute(  # nosec B608 -- table/columns are allowlisted; values are parameters
+            "SELECT * FROM " + table + " WHERE " + " AND ".join(conditions)  # nosec B608
             + " ORDER BY id DESC",
             params,
         ).fetchall()
