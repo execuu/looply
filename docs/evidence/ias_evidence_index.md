@@ -1,45 +1,49 @@
-# IAS evidence index for the student-written documents
+# IAS evidence index
 
-**Purpose:** map the observed evidence to the eight CS 319 IAS documents so a student can write
-them in their own words. This is not one of the eight documents, and it is not a draft of their
-prose. The course rule and the submission plan keep the eight IAS documents student-written and
-AI-free.
+**Purpose:** map the observed evidence to the eight CS 319 IAS documents. This is not one of the
+eight documents and it is not a substitute for their prose.
 
-**Status:** 2 of 8 documents exist. The six missing documents below need a student author. The
-approval quoted in `docs/evidence/uat-simulation.txt` covers simulated UAT applicants only; it
-does not authorize AI authorship of these documents.
+**Approvals:** the CS 319 instructor's 13 December class-chat approval is recorded in
+[`docs/approvals/ias-ai-approval-2026-12-13.md`](../approvals/ias-ai-approval-2026-12-13.md):
+the team may use AI assistance for the IAS security code and other deliverables across the three
+subjects, provided the assistance is disclosed, reviewed, and explainable in the recorded
+demonstration. The separate CS 3110 approval in
+[`docs/evidence/uat-simulation.txt`](uat-simulation.txt) covers simulated UAT applicants only.
 
-| # | Document | Status | Evidence already in the repository | Student must still write |
+**Status:** four of the eight documents exist. The remaining four are being drafted from the
+evidence below and must be reviewed and owned by a team member before submission.
+
+| # | Document | Status | Evidence already in the repository | Remaining work |
 |---|---|---|---|---|
-| 1 | `docs/dev_log.md` | Exists | Member sections, dated entries, observed bugs and fixes | Keep it current and remove anything the named member cannot explain. |
-| 2 | `docs/contribution_and_ai_statement.md` | Exists | Ownership, AI tools, verification, limitations | Confirm the declaration and any change in permission before submission. |
-| 3 | `docs/security_design.md` | Missing | `src/security/auth.py`, `audit.py`, `rbac.py`, `gateway.py`, `crypto.py`, `keys.py`; `docs/evidence/security-controls.txt`; `docs/evidence/sqlite-account-checks.txt`; `tests/test_gateway.py`; `tests/test_authz_matrix.py`; `tests/test_security_controls.py`; PR #26 | Authentication, RBAC and ownership model, separation of duties, session lifecycle, audit design, field protection, trust boundaries and residual risks. |
-| 4 | `docs/rbac_gate_check.md` | Missing | `tests/test_authz_matrix.py`; `docs/evidence/sqlite-account-checks.txt`; the G1–G8 observations in PR #23/#26 | One row per gate G1–G8 with the command, observed result, negative case and remaining gap. |
-| 5 | `docs/threat_model_and_risks.md` | Missing | `docs/evidence/security-controls.txt`; the A1–A3 findings in `docs/evidence/developer-acceptance.md`; the review findings on PR #26; `docs/testing/peer_deliverable_review.md` | Threat actors, assets, trust boundaries, at least ten scored risks, mitigations and accepted residual risks. |
-| 6 | `docs/policy_and_compliance.md` | Missing | `docs/testing/requirements.csv` privacy requirements; the AI statement; the synthetic-data rule in `README.md`; `docs/LOOPLY_Revised_Blueprint.md` | Data Privacy Act mapping, lawful basis, retention, breach response, access review and user-facing policy. Student research is required. |
-| 7 | `docs/bia_and_recovery.md` | Missing | `docs/evidence/database-recovery.txt`; `docs/evidence/sqlite-account-checks.txt`; `scripts/backup_demo.py`; PR #26's backup tests; `docs/release/release_plan.md` | Business impact analysis, RTO/RPO, backup scope (identity, audit, encrypted fields, keys), restore procedure and observed restore result. |
-| 8 | `docs/test_and_pentest_report.md` | Missing | `docs/evidence/sqlite-account-checks.txt`; `docs/evidence/developer-acceptance.md`; `docs/evidence/security-controls.txt`; `tests/test_gateway.py`; `tests/test_authz_matrix.py`; `tests/test_security_controls.py`; PR #23 and PR #26 | Test strategy, PT01–PT10 attack cases, findings, fixes, retests and the peer exchange. The report is student-written. |
+| 1 | `docs/dev_log.md` | Exists | Dated member entries, observed bugs and fixes | Keep it current; each named member confirms their entries. |
+| 2 | `docs/contribution_and_ai_statement.md` | Exists | Ownership, AI tools, approvals, verification, limitations | Confirm the final declaration and every member's review. |
+| 3 | `docs/security_design.md` | Exists (PR #28) | `src/security/auth.py`, `audit.py`, `rbac.py`, `gateway.py`, `crypto.py`, `keys.py`; `docs/evidence/security-controls.txt`; `docs/evidence/sqlite-account-checks.txt`; security tests | Confirm the final code references and residual risks after #26/#28 merge. |
+| 4 | `docs/rbac_gate_check.md` | Exists (PR #28) | Observed G1–G8 rows, negative cases, `tests/test_authz_matrix.py`, `tests/test_security_controls.py` | Re-run against the final SQLite service and attach the final output. |
+| 5 | `docs/threat_model_and_risks.md` | Draft required | `docs/evidence/security-controls.txt`; A1–A3 in `docs/evidence/developer-acceptance.md`; PR #26 review findings; `docs/testing/peer_deliverable_review.md` | Data-flow diagram, trust boundaries, STRIDE, at least ten scored risks tied to controls and tests. |
+| 6 | `docs/policy_and_compliance.md` | Draft required | Privacy requirements in `docs/testing/requirements.csv`; AI statement; synthetic-data rule; `docs/LOOPLY_Revised_Blueprint.md` | Data Privacy Act mapping, lawful basis, retention, breach response, access review and user-facing policy. |
+| 7 | `docs/bia_and_recovery.md` | Draft required | `docs/evidence/database-recovery.txt`; `docs/evidence/sqlite-account-checks.txt`; `scripts/backup_demo.py`; backup tests | Business impact analysis, RTO/RPO, backup scope (identity, audit, encrypted fields, keys), restore procedure and observed restore result. |
+| 8 | `docs/test_and_pentest_report.md` | Draft required | `docs/evidence/security-controls.txt`; `docs/evidence/developer-acceptance.md`; `docs/evidence/sqlite-account-checks.txt`; gateway/authz/security tests; PR #23/#26/#28 | Test strategy, PT01–PT10 attack cases, findings, fixes, retests and the peer exchange. |
 
 ## Candidate penetration-test findings to map to PT01–PT10
 
-These are observed or reviewed findings, not a finished report. The student should map each to the
-instructor's actual PT01–PT10 list, reproduce it, record the fix and retest.
+These are observed or reviewed findings, not a finished report. Each case needs an expected result,
+actual result, evidence and retest.
 
 | Candidate finding | Evidence | State |
 |---|---|---|
-| Account workspace returned full account rows including `password_hash` | `docs/evidence/sqlite-account-checks.txt`; PR #26 review comment | Open in PR #26; verify after the fix. |
-| Unkeyed audit row can be appended after the keyed chain | PR #26 review comment; `src/security/audit.py` | Open review finding; add a downgrade test. |
-| Fernet and audit key fallbacks to test/ephemeral material | PR #26 review comment; `src/security/keys.py`, `src/security/gateway.py` | Open review finding; fail closed or document the demo override. |
-| Login lockout is in-process and can lock out a known username | PR #26 review comment; `src/security/gateway.py` | Document as a demo limitation or make it durable. |
-| Denied logins and denied commands are now audited | PR #26; `tests/test_security_controls.py` | Verify with a fresh run before claiming G7. |
+| Account workspace returned full account rows including `password_hash` | PR #26 review; `docs/evidence/sqlite-account-checks.txt` | Fixed in PR #28; verify on the final SQLite service. |
+| Unkeyed audit row can be appended after the keyed chain | PR #26 review; `src/security/audit.py` | Fixed in PR #28; downgrade/blank-digest tests added. |
+| Fernet and audit key fallbacks to test/ephemeral material | PR #26 review; `src/security/keys.py`, `src/security/gateway.py` | Open; test first run, restart, missing/malformed key and restore. |
+| Login lockout is in-process and can lock out a known username | PR #26 review; `src/security/gateway.py` | Document as a demo limitation or make it durable. |
+| Denied logins and denied commands are audited | PR #26; `tests/test_security_controls.py` | Verify with a fresh final run before claiming G7. |
 | Last-admin and self-escalation refusals | `tests/test_gateway.py`; `docs/evidence/sqlite-account-checks.txt` | Existing evidence; include the negative cases. |
 | Session expiry, logout and deactivation | `tests/test_gateway.py`; `docs/evidence/sqlite-account-checks.txt` | Existing evidence; include the observed 401/403 results. |
-| Confidential display is encrypted and masked | PR #26; `tests/test_security_controls.py` | Verify the stored value and the masked display, not only the API field. |
-| Identity, audit and encrypted-field backup/restore | PR #26; `scripts/backup_demo.py`; `docs/evidence/database-recovery.txt` | Run the restore into a separate database and attach fingerprints. |
+| Confidential display is encrypted and masked | PR #26/#28; `tests/test_security_controls.py` | Verify the stored ciphertext and the masked display on the final build. |
+| Identity, audit and encrypted-field backup/restore | PR #26; `scripts/backup_demo.py`; `docs/evidence/database-recovery.txt` | Run the restore into a separate directory and attach fingerprints. |
 
 ## Writing rule
 
-Each document must be written and reviewed by a team member in their own words. Do not submit this
-index as a document, and do not copy AI prose into the IAS package. If the instructor grants
-written permission that explicitly covers AI-authored IAS documents, attach that permission first;
-the chat approval currently in the repository covers simulated UAT only.
+The 13 December approval permits AI assistance, but it does not remove the team's responsibility.
+Each document must be reviewed and owned by a team member, must match the final code and evidence,
+and must be explainable in the IAS recording. Disclose the assistance in
+`docs/contribution_and_ai_statement.md`. Do not submit this index as one of the eight documents.
