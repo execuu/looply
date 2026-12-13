@@ -92,11 +92,12 @@ Storage methods for the host gateway:
 
 `list_accounts`, `get_account_by_username`, `get_account_by_id`, `create_account`,
 `set_account_status`, `set_password_hash`, `assign_role`, `revoke_role`, `list_roles`,
-`list_permissions`, `create_session`, `find_session`, `revoke_session`, `append_audit`,
-`list_audit`.
+`list_permissions`, `grant_permission`, `revoke_permission`, `create_session`, `find_session`,
+`revoke_session`, `append_audit`, `list_audit`.
 
-`append_audit` accepts optional keyword arguments `prev_hash=` and `entry_hash=` so the gateway
-can persist its computed chain values. They default to `NULL`.
+`append_audit` accepts optional keyword arguments `at=`, `prev_hash=` and `entry_hash=` so the
+gateway can persist the timestamp and chain values it hashed. They default to the database time
+and `NULL`.
 
 ## Demo seed
 
@@ -116,8 +117,9 @@ The seed is idempotent and creates:
 - offers `Practice quiz` (CCCS 106) and `Project bonus` (CS 319);
 - one draft request for each student;
 - accounts `leaf.student`, `fern.student`, `fern.checker`, `reed.instructor`, `pine.admin`,
-  `mint.auditor`, linked to the five fictional roles. No password hash is written unless
-  `--password-hash` is supplied.
+  `mint.auditor`, linked to the five fictional roles;
+- the five role labels and 26 permission grants used by the gateway. No password hash is
+  written unless `--password-hash` is supplied.
 
 Delete `looply-demo.db` to reset the local demo.
 
@@ -129,9 +131,11 @@ Delete `looply-demo.db` to reset the local demo.
   demo file; file-system permissions protect it.
 - The gateway must still compute password and token hashes, decide permissions, enforce
   expiry/revocation and compute audit HMACs. The storage layer makes no authorization decision.
-- `assign_role` creates the role label when the catalog is empty. The gateway owns the
-  permission matrix and should populate `permissions` / `role_permissions`.
-- Audit chain hashes are nullable until the gateway supplies them.
+- `assign_role` creates the role label when the catalog is empty; `grant_permission` creates
+  the role and permission labels. The gateways seed the default 26-grant matrix, and a
+  database change is read on the next workspace or command.
+- Audit chain hashes are nullable until the gateway supplies them; the seeded gateway writes
+  HMAC-SHA256 values and the matching timestamp.
 - `archived` rows are represented as `0`/`1` in SQLite rather than Python booleans.
 - Role and account-role errors use `BusinessError` only for validation; duplicate account
   usernames still surface as SQLite `IntegrityError`.

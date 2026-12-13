@@ -65,3 +65,34 @@ scoped to the instructor; re-filtering the global display list would show the wr
 state also has to live outside the controls because every workspace publish rebuilds the screen.
 Keeping the transition rules in the gateway and importing `NEXT_STATES` instead of duplicating
 them made the allowed-target check short and consistent with the existing request view.
+
+## Ronnith S. Gornal — 13 December 2026
+
+**Built.** The IAS security hardening for my identity/RBAC/audit area: bcrypt password hashes
+with a PBKDF2 compatibility upgrade, a login throttle with generic failures and denied-login
+audit events, database-backed permissions (five roles and 26 grants, loaded for every workspace
+and command), a keyed HMAC-SHA256 audit chain with a protected key file, denied-command audit
+events, and the removal of password hashes from workspace responses. I also wrote
+`docs/security_design.md` and `docs/rbac_gate_check.md` and updated the account evidence,
+requirements, test cases and trace file. The instructor's 13 December chat approval for AI
+assistance is recorded in `docs/approvals/ias-ai-approval-2026-12-13.md`; I still have to review
+and explain every change in my own words.
+
+**Bugs and fixes.** The first DB-permission version passed the permission dictionary into
+`allowed_targets`, which expects the computed capability set, so a student's valid submit was
+refused with "This status change is unavailable." I now compute capabilities from the grants
+before the transition check. The HMAC chain also failed after a relogin because the gateway
+hashed one timestamp while SQLite stored its own default timestamp; the append path now stores
+the exact `at` value that was hashed. Both failures were caught by the new gateway and audit
+tests before the documentation evidence was written.
+
+**What I learned.** A permission system is only DB-backed if the service reloads it at decision
+time; a cached matrix would not have shown the revoke in the SQLite cycle test. Key management
+matters as much as the hash: the audit key must live outside the database and be backed up with
+the records, or the chain cannot be verified after a restore. I also learned to fail closed on a
+permission-store error and to keep denial events on the same append path as successful actions.
+
+**Verification.** `ruff check .` clean; 174 headless tests passed and 27 skipped; 201
+disposable-PostgreSQL tests passed; layer check 0 violations; structural trace 38 requirements,
+38 cases, 15 recorded passes, 0 errors. Remaining honest gaps: Fernet field encryption,
+identity/audit/encrypted backup-restore, PT01–PT10 and the recordings.
