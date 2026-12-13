@@ -76,13 +76,16 @@ presented as unaided student work.
 
 ## 5. Limitations and honest status
 
-- Three-user/simulated UAT is not complete. The plan and result template are ready, but no
-  participant outcomes are claimed.
-- The security design and RBAC gate check are present; the policy/compliance, threat model,
-  BIA/recovery runbook, test/pentest and recorded IAS demonstration items remain open.
-- Fernet display-name encryption, account-row masking and the database/key backup script are
-  implemented. The BIA, RTO/RPO and a full written restore runbook are still outstanding.
-- The CS 106 and CS 3110 recordings are not yet recorded.
+- UAT is simulated only. The plan and result template are ready, but no representative-user
+  outcomes are claimed.
+- The security design and RBAC gate check are present. The threat model, policy/compliance,
+  BIA/recovery and test/pentest documents were drafted under the 13 December approval and need
+  team review; the recorded IAS demonstration remains the members' own.
+- Fernet display-name encryption, account-row masking, the database/key backup script and a
+  separate-folder restore drill are implemented. The key loader still needs the fail-closed
+  hardening for an existing store.
+- The packaged Linux client's classroom-CA connection (A3) remains a release/packaging finding.
+- The CS 106, CS 3110 and CS 319 recordings are not yet recorded.
 - The connected PostgreSQL profile still depends on the student-owned security gateway; the
   offline demo is the reproducible Path A profile.
 - Only synthetic data is used. No real student names, grades or credentials belong in the

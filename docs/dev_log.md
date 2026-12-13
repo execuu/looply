@@ -91,3 +91,21 @@ downgrade path, even if the new format is stronger.
 disposable-PostgreSQL tests passed; layer check 0 violations; structural trace 38 requirements,
 38 cases, 16 recorded passes, 0 errors. Remaining honest gaps: the BIA/RTO and full restore
 runbook, PT01–PT10, representative/simulated UAT and the recordings.
+
+## Team 2 — 13 December 2026
+
+**Built.** Completed the remaining IAS document set for the combined submission:
+`docs/threat_model_and_risks.md`, `docs/bia_and_recovery.md`,
+`docs/policy_and_compliance.md` and `docs/test_and_pentest_report.md`, plus the recorded restore
+evidence in `docs/evidence/ias-restore.txt`. The documents use the observed security controls,
+the PT01–PT10 checks, the backup/restore result and the 13 December AI-use approval.
+
+**Verification.** The restore test preserved a balance of 21, five demo accounts, the encrypted
+display name and a valid HMAC chain. The penetration tests cover SQL injection, IDOR, privilege
+escalation, token tampering, lockout, audit tampering, immediate deactivation and key-file
+separation. The key-loader fallback and A3 packaged-client CA handling remain open and are recorded
+in the risk/BIA/test documents.
+
+**AI assistance.** These drafts were prepared with AI assistance under the instructor's 13 December
+approval. The named owners must review them, confirm the code references, and be able to explain
+the content in the IAS recording.
