@@ -4,6 +4,8 @@ from uuid import uuid4
 
 from fastapi.testclient import TestClient
 
+from data.demo_db import connect_demo
+from data.sqlite_repository import SQLiteBusinessRepository
 from host import create_app
 from security.gateway import DemoGateway
 
@@ -93,6 +95,26 @@ def test_offline_demo_cycle(tmp_path, monkeypatch):
     audit = gateway.command(admin, "audit.verify", {})
     assert audit["valid"] is True
     assert audit["checked"] > 0
+
+
+def test_sqlite_permission_change_takes_effect_without_restart(tmp_path, monkeypatch):
+    """A role grant stored in SQLite changes the next workspace's capabilities."""
+    monkeypatch.setenv("FLET_APP_STORAGE_DATA", str(tmp_path))
+    monkeypatch.setenv("LOOPLY_DEMO_PASSWORD", "fictional-demo-only")
+    gateway = DemoGateway()
+    student = gateway.login(
+        {"username": "leaf.student", "password": "fictional-demo-only"}
+    )["token"]
+    assert "request.create" in gateway.workspace(student)["capabilities"]
+    connection = connect_demo()
+    store = SQLiteBusinessRepository(connection)
+    try:
+        store.revoke_permission("student", "request.create")
+        assert "request.create" not in gateway.workspace(student)["capabilities"]
+        store.grant_permission("student", "request.create")
+    finally:
+        connection.close()
+    assert "request.create" in gateway.workspace(student)["capabilities"]
 
 
 def test_offline_host_serves_threaded_routes(tmp_path, monkeypatch):

@@ -735,6 +735,28 @@ class SQLiteBusinessRepository:
         ).fetchall()
         return [row["permission"] for row in rows]
 
+    def grant_permission(self, role, permission):
+        """Persist one role-permission link, creating the catalog labels when needed."""
+        label = _text(role, "role", 80)
+        capability = _text(permission, "permission", 120)
+        with self._store() as cursor:
+            cursor.execute("INSERT OR IGNORE INTO roles(role) VALUES (?)", (label,))
+            cursor.execute(
+                "INSERT OR IGNORE INTO permissions(permission) VALUES (?)", (capability,)
+            )
+            cursor.execute(
+                "INSERT OR IGNORE INTO role_permissions(role, permission) VALUES (?,?)",
+                (label, capability),
+            )
+
+    def revoke_permission(self, role, permission):
+        """Remove one role-permission link without deleting either catalog label."""
+        with self._store() as cursor:
+            cursor.execute(
+                "DELETE FROM role_permissions WHERE role=? AND permission=?",
+                (_text(role, "role", 80), _text(permission, "permission", 120)),
+            )
+
     def create_session(self, token_hash, account_id, expires_at):
         """Persist a session issued by the gateway using a non-reversible token hash."""
         with self._store() as cursor:
@@ -771,21 +793,24 @@ class SQLiteBusinessRepository:
             return dict(row)
 
     def append_audit(self, actor_id, action, object_name, outcome, *, prev_hash=None,
-                     entry_hash=None):
+                     entry_hash=None, at=None):
         """Append one audit row supplied by the gateway, including optional chain hashes."""
         hashes = (prev_hash, entry_hash)
         if any(value is not None and not isinstance(value, str) for value in hashes):
             raise BusinessError("Audit chain hashes must be text.")
+        when = None if at is None else _text(at, "audit time", 64)
         with self._store() as cursor:
             row = cursor.execute(
                 """INSERT INTO audit_log
-                    (actor_id, action, object, outcome, prev_hash, entry_hash)
-                   VALUES (?,?,?,?,?,?) RETURNING *""",
+                    (actor_id, action, object, outcome, at, prev_hash, entry_hash)
+                   VALUES (?,?,?,?,coalesce(?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),?,?)
+                   RETURNING *""",
                 (
                     _identity(actor_id),
                     _text(action, "audit action", 160),
                     _text(object_name, "audit object", 200),
                     _text(outcome, "audit outcome", 40),
+                    when,
                     prev_hash,
                     entry_hash,
                 ),

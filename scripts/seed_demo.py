@@ -12,6 +12,7 @@ from data.db import connect_database
 from data.demo_db import connect_demo, demo_database_path
 from data.repositories import BusinessRepository
 from data.sqlite_repository import SQLiteBusinessRepository
+from security import rbac
 
 DEMO_PROFILES = (
     ("leaf.student", "Leaf Student", "Student"),
@@ -68,6 +69,9 @@ def seed_local(connection, *, password_hash=None):
             admin.set_password_hash(account_id, password_hash)
         for role in roles:
             admin.assign_role(account_id, role)
+    for role, permissions in rbac.ROLE_CAPABILITIES.items():
+        for permission in permissions:
+            admin.grant_permission(role, permission)
     for student_id in ("leaf.student", "fern.student"):
         admin.enroll_student(student_id)
     if not student.list_submissions("leaf.student"):

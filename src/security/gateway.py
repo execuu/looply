@@ -63,10 +63,12 @@ def _when(value):
 class DemoGateway:
     """Implement the host protocol with the offline SQLite repository."""
 
-    def __init__(self, store=None, store_factory=None, *, seed=True, password=None):
+    def __init__(self, store=None, store_factory=None, *, seed=True, password=None,
+                 throttle=None):
         self._store = store
         self._store_factory = store_factory
         self._unavailable = None
+        self._throttle = throttle or auth.LoginThrottle()
         self._seed_password = password or os.getenv("LOOPLY_DEMO_PASSWORD", "")
         if store is None and store_factory is None:
             try:
@@ -134,6 +136,24 @@ class DemoGateway:
     def _sessions(self):
         return self._repo(None)
 
+    def _permissions(self, roles):
+        """Load role grants from the store, falling back only when no grant rows exist."""
+        try:
+            store = self._repo(None)
+        except ServiceFailure:
+            return None
+        method = getattr(store, "list_permissions", None)
+        if not callable(method):
+            return None
+        mapping = {}
+        try:
+            for role in rbac.normalize_roles(roles):
+                mapping[role] = {str(value) for value in method(role)}
+        except Exception as exc:  # noqa: BLE001 -- fail closed if the permission store breaks
+            LOGGER.warning("Role permissions could not be loaded (%s).", type(exc).__name__)
+            return {}
+        return mapping if any(mapping.values()) else None
+
     def _audit_rows(self, limit=200):
         store = self._repo(None)
         return self._method(store, "list_audit")(limit)
@@ -144,13 +164,18 @@ class DemoGateway:
         at = datetime.now(UTC).isoformat()
         rows = self._audit_rows(1)
         previous = _when(rows[0].get("entry_hash")) if rows else ""
-        entry = audit.chain_hash(previous, actor_id, action, object_name, outcome, at)
+        try:
+            key = audit.load_key()
+        except OSError as exc:
+            raise ServiceFailure(503, "The audit key is unavailable.") from exc
+        entry = audit.chain_hash(previous, actor_id, action, object_name, outcome, at, key)
         try:
             append(
                 actor_id,
                 action,
                 object_name,
                 outcome,
+                at=at,
                 prev_hash=previous,
                 entry_hash=entry,
             )
@@ -203,13 +228,35 @@ class DemoGateway:
     def login(self, fields: Payload) -> Payload:
         username = str(fields.get("username") or "").strip().casefold()
         password = fields.get("password")
+        key = username or "<missing>"
+        if self._throttle.locked(key):
+            self._append_audit("anonymous", "session.login", key, "denied")
+            raise ServiceFailure(429, "Too many sign-in attempts. Try again later.")
         account = self._account_by_username(username) if username else None
-        if not account or not auth.verify_password(password or "", account.get("password_hash") or ""):
+        stored_hash = account.get("password_hash") if account else auth.DUMMY_PASSWORD_HASH
+        accepted = auth.verify_password(password or "", stored_hash or "")
+        if not account or not accepted:
+            self._throttle.failure(key)
+            self._append_audit(
+                _account_id(account) if account else "anonymous",
+                "session.login",
+                username or "unknown",
+                "denied",
+            )
             raise ServiceFailure(401, "The username or password was not accepted.")
-        if _status(account) not in ACTIVE:
-            raise ServiceFailure(403, "This account is not active yet.")
-        token = auth.new_token()
         account_id = _account_id(account)
+        if _status(account) not in ACTIVE:
+            self._append_audit(account_id, "session.login", username, "denied")
+            raise ServiceFailure(403, "This account is not active yet.")
+        if auth.needs_rehash(account.get("password_hash")):
+            try:
+                upgraded = auth.hash_password(password)
+            except ValueError:
+                pass
+            else:
+                self._method(self._repo(None), "set_password_hash")(account_id, upgraded)
+        self._throttle.success(key)
+        token = auth.new_token()
         store = self._sessions()
         self._method(store, "create_session")(
             auth.token_hash(token), account_id, auth.session_expiry()
@@ -245,7 +292,8 @@ class DemoGateway:
         account = self._session(credential)
         account_id = _account_id(account)
         roles = _roles(account)
-        capabilities = sorted(rbac.capabilities_for(roles))
+        permissions = self._permissions(roles)
+        capabilities = sorted(rbac.capabilities_for(roles, permissions))
         store = self._repo(account_id)
         is_student = "student" in roles
         is_instructor = "instructor" in roles and "administrator" not in roles
@@ -277,13 +325,21 @@ class DemoGateway:
             accounts = self._accounts()
         names = {_account_id(row): row.get("display_name") or row.get("username") for row in accounts}
         for row in submissions:
-            row["allowed_actions"] = rbac.allowed_actions(roles, "submission", row, account_id)
+            row["allowed_actions"] = rbac.allowed_actions(
+                roles, "submission", row, account_id, capabilities
+            )
             row["student_name"] = names.get(str(row.get("student_id")), row.get("student_id"))
         for row in incentives:
-            row["allowed_actions"] = rbac.allowed_actions(roles, "incentive", row, account_id)
+            row["allowed_actions"] = rbac.allowed_actions(
+                roles, "incentive", row, account_id, capabilities
+            )
         for row in requests:
-            row["allowed_actions"] = rbac.allowed_actions(roles, "request", row, account_id)
-            row["allowed_targets"] = list(rbac.allowed_targets(roles, row, account_id))
+            row["allowed_actions"] = rbac.allowed_actions(
+                roles, "request", row, account_id, capabilities
+            )
+            row["allowed_targets"] = list(
+                rbac.allowed_targets(roles, row, account_id, capabilities)
+            )
             row["student_name"] = names.get(str(row.get("student_id")), row.get("student_id"))
 
         eligible = []
@@ -305,7 +361,7 @@ class DemoGateway:
                 row["role"] = rbac.primary_role(_roles(row))
                 row["roles"] = _roles(row)
                 row["version"] = row.get("version", 1)
-                row["allowed_actions"] = rbac.account_actions(roles, row)
+                row["allowed_actions"] = rbac.account_actions(roles, row, capabilities)
                 account_rows.append(row)
 
         audit_events = []
@@ -370,7 +426,7 @@ class DemoGateway:
             "participation": participation,
             "eligible_students": eligible,
             "accounts": account_rows,
-            "assignable_roles": rbac.assignable_roles(roles),
+            "assignable_roles": rbac.assignable_roles(roles, capabilities),
             "audit_events": audit_events,
             "undo_operations": undo,
         }
@@ -380,30 +436,45 @@ class DemoGateway:
         account = self._session(credential)
         account_id = _account_id(account)
         roles = _roles(account)
+        permissions = self._permissions(roles)
         if not isinstance(operation, str) or not operation:
             raise ServiceFailure(422, "Unknown business command.")
         if not isinstance(fields, dict):
             raise ServiceFailure(422, "Expected a form with named fields.")
         try:
             if operation.startswith("account."):
-                result = self._account_command(account, roles, operation, fields)
+                result = self._account_command(account, roles, operation, fields, permissions)
             elif operation == "audit.verify":
-                result = self._audit_verify(roles)
+                result = self._audit_verify(roles, permissions)
             else:
-                result = self._business_command(account_id, roles, operation, fields)
+                result = self._business_command(
+                    account_id, roles, operation, fields, permissions
+                )
         except BusinessError as exc:
+            self._audit_denial(account_id, operation, fields)
             raise ServiceFailure(400, str(exc)) from exc
         except ValueError as exc:
+            self._audit_denial(account_id, operation, fields)
             raise ServiceFailure(422, str(exc)) from exc
         except ServiceFailure:
+            self._audit_denial(account_id, operation, fields)
             raise
         except Exception as exc:
+            self._audit_denial(account_id, operation, fields, "error")
             LOGGER.exception("Gateway command failed (%s)", type(exc).__name__)
             raise ServiceFailure(503, "The operation could not be completed.") from exc
         self._append_audit(account_id, operation, str(result.get("id") or operation), "allowed")
         return result
 
-    def _business_command(self, account_id, roles, operation, fields):
+    def _audit_denial(self, actor_id, operation, fields, outcome="denied"):
+        """Record a refused command without masking the original public failure."""
+        target = fields.get("id") or fields.get("username") or operation
+        try:
+            self._append_audit(actor_id, operation, str(target), outcome)
+        except Exception as exc:  # noqa: BLE001 -- the original failure is more useful
+            LOGGER.warning("Denial audit could not be recorded (%s).", type(exc).__name__)
+
+    def _business_command(self, account_id, roles, operation, fields, permissions=None):
         if operation not in {
             "submission.create",
             "submission.update",
@@ -419,7 +490,7 @@ class DemoGateway:
             "change.undo",
         }:
             raise ServiceFailure(400, "Unknown business command.")
-        if not rbac.can(roles, operation):
+        if not rbac.can(roles, operation, permissions):
             raise ServiceFailure(403, "Your account cannot perform this action.")
         store = self._repo(account_id)
         student_id = None
@@ -448,7 +519,8 @@ class DemoGateway:
                 raise ServiceFailure(403, "You may only change your own draft requests.")
         elif operation == "request.transition":
             row = self._record(store, "request", fields.get("id"))
-            targets = rbac.allowed_targets(roles, row, account_id)
+            capabilities = rbac.capabilities_for(roles, permissions)
+            targets = rbac.allowed_targets(roles, row, account_id, capabilities)
             if fields.get("target") not in targets:
                 raise ServiceFailure(403, "This status change is unavailable.")
         return apply_business_command(store, operation, fields, student_id=student_id)
@@ -472,15 +544,19 @@ class DemoGateway:
             raise ServiceFailure(403, "Select an active student.")
         return account_id
 
-    def _audit_verify(self, roles):
-        if not rbac.can(roles, "audit.verify"):
+    def _audit_verify(self, roles, permissions=None):
+        if not rbac.can(roles, "audit.verify", permissions):
             raise ServiceFailure(403, "Your account cannot verify the audit chain.")
-        valid, checked = audit.verify_rows(self._audit_rows(1000))
+        try:
+            key = audit.load_key()
+        except OSError as exc:
+            raise ServiceFailure(503, "The audit key is unavailable.") from exc
+        valid, checked = audit.verify_rows(self._audit_rows(1000), key)
         return {"valid": valid, "checked": checked}
 
     # ----------------------------------------------------------------- accounts
-    def _account_command(self, actor, roles, operation, fields):
-        if not rbac.can(roles, operation):
+    def _account_command(self, actor, roles, operation, fields, permissions=None):
+        if not rbac.can(roles, operation, permissions):
             raise ServiceFailure(403, "Your account cannot manage accounts.")
         self._reauth(actor, fields.pop("reauth_password", ""))
         store = self._repo(None)
@@ -548,6 +624,16 @@ class DemoGateway:
             raise ServiceFailure(409, "The last administrator cannot be removed.")
 
     # -------------------------------------------------------------------- seed
+    def _seed_permissions(self):
+        """Install the default role grants when the backing store supports them."""
+        store = self._repo(None)
+        grant = getattr(store, "grant_permission", None)
+        if not callable(grant):
+            return
+        for role, permissions in rbac.ROLE_CAPABILITIES.items():
+            for permission in permissions:
+                grant(role, permission)
+
     def _seed_demo(self):
         password = self._seed_password
         if not password:
@@ -570,6 +656,7 @@ class DemoGateway:
             )
             self._method(self._repo(None), "assign_role")(account_id, role)
             created[username] = account_id
+        self._seed_permissions()
         student = created.get("leaf.student")
         checker = created.get("fern.checker")
         instructor = created.get("reed.instructor")

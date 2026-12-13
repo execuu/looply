@@ -4,6 +4,7 @@ annotated-types==0.8.0
 anyio==4.16.0
 arrow==1.4.0
 bandit==1.9.4
+bcrypt==5.1.0
 binaryornot==0.4.4
 boolean-py==5.0
 cachecontrol==0.15.0

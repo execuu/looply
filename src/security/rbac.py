@@ -119,22 +119,28 @@ def primary_role(roles) -> str:
     return "student"
 
 
-def capabilities_for(roles) -> set[str]:
-    """Union the capabilities of every role held by an account."""
+def capabilities_for(roles, permissions=None) -> set[str]:
+    """Union the capabilities of every role from the database map or the default catalog."""
+    normalized = normalize_roles(roles)
     result: set[str] = set()
-    for role in normalize_roles(roles):
-        result.update(ROLE_CAPABILITIES[role])
+    if permissions is None:
+        for role in normalized:
+            result.update(ROLE_CAPABILITIES[role])
+        return result
+    for role in normalized:
+        result.update(str(permission) for permission in permissions.get(role, ()))
     return result
 
 
-def can(roles, operation: str) -> bool:
+def can(roles, operation: str, permissions=None) -> bool:
     """Check one named capability, denying unknown operations by default."""
-    return operation in capabilities_for(roles)
+    return operation in capabilities_for(roles, permissions)
 
 
-def assignable_roles(roles) -> list[str]:
-    """Administrators may assign every known role."""
-    return list(ROLE_ORDER) if "administrator" in normalize_roles(roles) else []
+def assignable_roles(roles, capabilities=None) -> list[str]:
+    """Return every role label when the account holds the assignment capability."""
+    allowed = capabilities_for(roles) if capabilities is None else set(capabilities)
+    return list(ROLE_ORDER) if "account.assign_role" in allowed else []
 
 
 def _has(roles, role: str) -> bool:
@@ -149,8 +155,11 @@ def _is_instructor(row, account_id) -> bool:
     return str(row.get("instructor_id") or "") == str(account_id or "")
 
 
-def allowed_targets(roles, row, account_id) -> tuple[str, ...]:
+def allowed_targets(roles, row, account_id, capabilities=None) -> tuple[str, ...]:
     """Return the workflow targets this actor may request for one row."""
+    allowed = capabilities_for(roles) if capabilities is None else set(capabilities)
+    if "request.transition" not in allowed:
+        return ()
     status = str(row.get("status") or "")
     available = _REQUEST_TRANSITIONS.get(status, set())
     if not available:
@@ -166,9 +175,9 @@ def allowed_targets(roles, row, account_id) -> tuple[str, ...]:
     return tuple(target for target in _TRANSITION_ORDER if target in permitted)
 
 
-def allowed_actions(roles, kind: str, row, account_id) -> list[str]:
+def allowed_actions(roles, kind: str, row, account_id, capabilities=None) -> list[str]:
     """Return the row-level commands the host may render for this actor."""
-    capabilities = capabilities_for(roles)
+    capabilities = capabilities_for(roles) if capabilities is None else set(capabilities)
     actions: list[str] = []
     status = str(row.get("status") or "")
 
@@ -206,24 +215,29 @@ def allowed_actions(roles, kind: str, row, account_id) -> list[str]:
                 actions.append("request.update")
             if "request.delete" in capabilities:
                 actions.append("request.delete")
-        if "request.transition" in capabilities and allowed_targets(roles, row, account_id):
+        if "request.transition" in capabilities and allowed_targets(
+            roles, row, account_id, capabilities
+        ):
             actions.append("request.transition")
 
     return actions
 
 
-def account_actions(roles, row) -> list[str]:
+def account_actions(roles, row, capabilities=None) -> list[str]:
     """Return the administration controls the host may render for one account row."""
-    if not _has(roles, "administrator"):
-        return []
+    allowed = capabilities_for(roles) if capabilities is None else set(capabilities)
     status = str(row.get("status") or "")
     actions: list[str] = []
-    if status in {"pending", "inactive", "deactivated", "disabled"}:
-        if status == "pending":
-            actions.append("account.approve")
-        if status in {"inactive", "deactivated", "disabled"}:
-            actions.append("account.reactivate")
-    if status in {"active", "approved"}:
+    if status == "pending" and "account.approve" in allowed:
+        actions.append("account.approve")
+    if status in {"inactive", "deactivated", "disabled"} and "account.reactivate" in allowed:
+        actions.append("account.reactivate")
+    if status in {"active", "approved"} and "account.deactivate" in allowed:
         actions.append("account.deactivate")
-    actions.extend(("account.assign_role", "account.revoke_role", "account.reset_password"))
+    if "account.assign_role" in allowed:
+        actions.append("account.assign_role")
+    if "account.revoke_role" in allowed:
+        actions.append("account.revoke_role")
+    if "account.reset_password" in allowed:
+        actions.append("account.reset_password")
     return actions

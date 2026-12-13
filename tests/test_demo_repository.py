@@ -423,11 +423,10 @@ def test_account_role_session_and_audit_storage(connection, repo):
     assert store.list_roles("acct-leaf") == ["Auditor", "Student"]
     store.revoke_role("acct-leaf", "Auditor")
     assert store.list_roles("acct-leaf") == ["Student"]
-    connection.execute("INSERT INTO permissions(permission) VALUES ('submissions.read')")
-    connection.execute(
-        "INSERT INTO role_permissions(role, permission) VALUES ('Student', 'submissions.read')"
-    )
+    store.grant_permission("Student", "submissions.read")
     assert store.list_permissions("Student") == ["submissions.read"]
+    store.revoke_permission("Student", "submissions.read")
+    assert store.list_permissions("Student") == []
     assert store.list_permissions("Missing") == []
 
     session = store.create_session("token-hash", "acct-leaf", "2026-12-31T23:59:59Z")
@@ -468,6 +467,8 @@ def test_local_seed_is_idempotent_and_stores_no_password(connection):
         role for account in accounts for role in store.list_roles(account["account_id"])
     }
     assert roles == {"Student", "Checker", "Instructor", "Administrator", "Auditor"}
+    assert len(store.list_permissions("student")) == 8
+    assert len(store.list_permissions("administrator")) == 26
 
 
 def test_local_seed_accepts_a_precomputed_password_hash(connection):

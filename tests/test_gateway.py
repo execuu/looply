@@ -1,5 +1,7 @@
 """Exercise the trusted demo gateway without opening a window or touching a live database."""
 
+import base64
+import hashlib
 from datetime import UTC, datetime
 
 import pytest
@@ -127,7 +129,33 @@ class FakeStore:
         return {"id": id, "version": version + 1, "undo_id": None}
 
 
+class PermissionStore(FakeStore):
+    """In-memory store whose role grants can be changed by a test."""
+
+    def __init__(self):
+        super().__init__()
+        self.permissions = {}
+
+    def list_permissions(self, role):
+        return sorted(self.permissions.get(role, set()))
+
+
 PASSWORD = "correct-horse-battery"
+LEGACY_PASSWORD = "legacy-correct-horse"
+
+
+def legacy_hash(password):
+    """Build the retired PBKDF2 representation for the upgrade test."""
+    salt = b"0123456789abcdef"
+    digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, 600_000)
+    return "$".join(
+        (
+            "pbkdf2_sha256",
+            "600000",
+            base64.urlsafe_b64encode(salt).decode("ascii"),
+            base64.urlsafe_b64encode(digest).decode("ascii"),
+        )
+    )
 
 
 def gateway():
@@ -280,3 +308,94 @@ def test_unknown_and_expired_sessions_are_rejected():
     with pytest.raises(ServiceFailure) as error:
         service.workspace(token)
     assert error.value.status == 401
+
+
+def test_unknown_and_wrong_password_fail_with_the_same_message_and_are_audited():
+    """Login failures cannot distinguish an unknown username from a bad password."""
+    service = gateway()
+    add_account(service._store, "leaf.student", "student")
+    with pytest.raises(ServiceFailure) as unknown:
+        service.login({"username": "nobody.here", "password": PASSWORD})
+    with pytest.raises(ServiceFailure) as wrong:
+        service.login({"username": "leaf.student", "password": "wrong-password"})
+    assert unknown.value.status == wrong.value.status == 401
+    assert str(unknown.value) == str(wrong.value)
+    denied = [row for row in service._store.audit if row["outcome"] == "denied"]
+    assert len(denied) == 2
+    assert {row["action"] for row in denied} == {"session.login"}
+
+
+def test_repeated_failures_lock_the_account_until_the_interval_expires():
+    """The throttle blocks even a correct password while a lockout is active."""
+    now = [0.0]
+    throttle = auth.LoginThrottle(
+        limit=3, window=60, lockout=120, clock=lambda: now[0]
+    )
+    service = DemoGateway(store=FakeStore(), seed=False, throttle=throttle)
+    add_account(service._store, "leaf.student", "student")
+    for _ in range(3):
+        with pytest.raises(ServiceFailure) as error:
+            service.login({"username": "leaf.student", "password": "wrong-password"})
+        assert error.value.status == 401
+    with pytest.raises(ServiceFailure) as locked:
+        service.login({"username": "leaf.student", "password": PASSWORD})
+    assert locked.value.status == 429
+    assert any(row["outcome"] == "denied" for row in service._store.audit)
+    now[0] = 121
+    token = service.login({"username": "leaf.student", "password": PASSWORD})["token"]
+    assert token
+
+
+def test_legacy_password_hash_is_upgraded_after_a_successful_login():
+    """A verified PBKDF2 value is replaced with bcrypt in the account store."""
+    service = gateway()
+    store = service._store
+    store.create_account(
+        "legacy-account", "leaf.student", "Leaf Student", legacy_hash(LEGACY_PASSWORD),
+        "active",
+    )
+    store.assign_role("legacy-account", "student")
+    assert store.get_account_by_id("legacy-account")["password_hash"].startswith("pbkdf2_sha256")
+    service.login({"username": "leaf.student", "password": LEGACY_PASSWORD})
+    upgraded = store.get_account_by_id("legacy-account")["password_hash"]
+    assert upgraded.startswith(("$2a$", "$2b$", "$2y$"))
+    assert auth.verify_password(LEGACY_PASSWORD, upgraded)
+
+
+def test_denied_command_is_audited_with_the_actor_and_operation():
+    """A forbidden command leaves a denied row before the public failure is returned."""
+    service = gateway()
+    store = service._store
+    admin_token(service)
+    account_id = add_account(store, "leaf.student", "student")
+    token = service.login({"username": "leaf.student", "password": PASSWORD})["token"]
+    with pytest.raises(ServiceFailure) as denied:
+        service.command(token, "submission.verify", {"id": 1, "version": 1, "accepted": 1})
+    assert denied.value.status == 403
+    rows = [
+        row
+        for row in store.audit
+        if row["outcome"] == "denied" and row["action"] == "submission.verify"
+    ]
+    assert len(rows) == 1
+    assert rows[0]["actor_id"] == account_id
+
+
+def test_database_permission_changes_take_effect_without_restarting():
+    """Workspace capabilities and command denial follow the current role grants."""
+    store = PermissionStore()
+    service = DemoGateway(store=store, seed=False)
+    admin_token(service)
+    add_account(store, "leaf.student", "student")
+    store.permissions = {"student": {"request.read", "submission.read"}}
+    token = service.login({"username": "leaf.student", "password": PASSWORD})["token"]
+    view = service.workspace(token)
+    assert view["capabilities"] == ["request.read", "submission.read"]
+    with pytest.raises(ServiceFailure) as denied:
+        service.command(token, "request.create", {"incentive_id": 1})
+    assert denied.value.status == 403
+
+    store.permissions["student"].add("request.create")
+    assert "request.create" in service.workspace(token)["capabilities"]
+    store.permissions["student"].discard("request.read")
+    assert "request.read" not in service.workspace(token)["capabilities"]
