@@ -41,7 +41,7 @@ including the shared-device period. Each member can explain the feature they own
 | **OpenCode (DeepSeek V4.1 Flash)** | Ronnith S. Gornal | SQLite schema, offline repository, account/session/audit storage, seed mode, tests and design note | Ronnith reviewed the code; 37 SQLite tests; integration cycle; Ruff |
 | **OpenCode (DeepSeek V4.1 Flash)** | Dane Jesimiell B. Rocil | Instructor console view model/view, Incentives integration, headless tests, UAT plan and screenshots | Dane reviewed the code; 16 instructor-console tests; Ruff; 360/1280 px screenshots |
 | **OpenAI Codex** | Dane Jesimiell B. Rocil | Developer acceptance on the v1.0.0 release, D-3/D-7 evidence, requirements/test-case updates and acceptance review notes | Evidence and screenshots retained in `docs/evidence/developer-acceptance.md`; tests and trace check rerun |
-| **OpenCode (DeepSeek V4.1 Flash)** | Dane Jesimiell B. Rocil | A1/A2 acceptance fixes in `src/views/records.py`, regression tests and final evidence refresh | Reviewed by Dane; 3 new regression tests; Ruff, 156 pytest checks and 183 PostgreSQL checks |
+| **OpenCode (DeepSeek V4.1 Flash)** | Dane Jesimiell B. Rocil | A1/A2 acceptance fixes in `src/views/records.py`, regression tests and final evidence refresh | AI-assisted; Ruff, 156 pytest checks, 183 PostgreSQL checks and 3 new regression tests pass; Dane to confirm before submission |
 
 ### CS 319 disclosure
 
