@@ -73,6 +73,23 @@ def test_offline_demo_cycle(tmp_path, monkeypatch):
     )
     assert submitted["version"] < approved["version"] < applied["version"]
 
+    reopened = DemoGateway(seed=False)
+    persisted = reopened.workspace(student)
+    assert persisted["balance"] == 21
+    assert any(
+        row["id"] == draft["id"] and row["status"] == "applied"
+        for row in persisted["requests"]
+    )
+    auditor = reopened.login(
+        {"username": "mint.auditor", "password": "fictional-demo-only"}
+    )["token"]
+    events = reopened.workspace(auditor)["audit_events"]
+    assert any(
+        row["actor"] == instructor_view["account_id"]
+        and row["action"] == "request.transition"
+        and row["object"] == str(draft["id"])
+        for row in events
+    )
     audit = gateway.command(admin, "audit.verify", {})
     assert audit["valid"] is True
     assert audit["checked"] > 0
