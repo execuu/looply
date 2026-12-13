@@ -6,7 +6,7 @@
 **Prepared:** 12 December 2026  
 **Assigned facilitator:** Dane Jesimiell B. Rocil
 
-**Status:** The CS 3110 instructor approved simulated UAT in writing (class chat, 13 December; transcription in `docs/evidence/uat-simulation.txt`). An AI-operated simulation is recorded in `uat_results.md`; representative-user sessions remain pending.
+**Status:** The CS 3110 instructor approved simulated UAT in the class chat (visible timestamp Friday 9:12 PM; screenshot supplied 13 December; transcription in `docs/evidence/uat-simulation.txt`). An AI-operated simulation is recorded in `uat_results.md`; representative-user sessions remain pending.
 
 ## 1. Purpose
 
