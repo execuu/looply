@@ -106,6 +106,10 @@ actions returned 403, the applied transition was undone, the checker verified 3 
 student submitted a 2-point request and the final balance was 17. The record states plainly that
 this was an AI-operated role simulation, not three human participants; the representative-user
 requirement remains open. No human consent, comments, times or outcomes are claimed.
+I did not write the eight IAS documents. The class-chat approval covers simulated UAT applicants,
+not AI authorship of the IAS deliverables, and the plan keeps them student-written and AI-free.
+`docs/evidence/ias_evidence_index.md` maps the existing evidence to those documents for the
+student author.
 
 **What I learned.** Row-level `allowed_actions` describes what can be done to that row; creating a
 request is a workspace-level capability, so reusing the row whitelist for the offer button hid a

@@ -73,7 +73,8 @@ The eight IAS documents have not been written and must be student-written, not g
   representative-user outcomes are claimed.
 - The eight IAS documents are not written. `docs/policy_and_compliance.md` and
   `docs/test_and_pentest_report.md` remain student-authored and AI-free; the acceptance work does
-  not substitute for them. The RBAC gate check and recorded IAS demonstration are also incomplete.
+  not substitute for them. `docs/evidence/ias_evidence_index.md` maps existing evidence but is not
+  a draft of an IAS document. The RBAC gate check and recorded IAS demonstration are also incomplete.
 - A1 (student request creation) and A2 (undo-dialog overflow) are fixed on the acceptance branch
   with regression tests, but the packaged release has not been retested. A3 (packaged Linux client
   connection) remains open for the release owner.
