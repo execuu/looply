@@ -40,6 +40,8 @@ including the shared-device period. Each member can explain the feature they own
 | **OpenCode (DeepSeek V4.1 Flash)** | Martinez | Demo gateway (`src/security/*`), dispatcher refactor, Android build workflow, gateway tests, README/evidence integration | Reviewed and tested locally; `ruff`, 133 pytest checks, offline SQLite cycle, GitHub Actions |
 | **OpenCode (DeepSeek V4.1 Flash)** | Ronnith S. Gornal | SQLite schema, offline repository, account/session/audit storage, seed mode, tests and design note | Ronnith reviewed the code; 37 SQLite tests; integration cycle; Ruff |
 | **OpenCode (DeepSeek V4.1 Flash)** | Dane Jesimiell B. Rocil | Instructor console view model/view, Incentives integration, headless tests, UAT plan and screenshots | Dane reviewed the code; 16 instructor-console tests; Ruff; 360/1280 px screenshots |
+| **OpenAI Codex** | Dane Jesimiell B. Rocil | Developer acceptance on the v1.0.0 release, D-3/D-7 evidence, requirements/test-case updates and acceptance review notes | Evidence and screenshots retained in `docs/evidence/developer-acceptance.md`; tests and trace check rerun |
+| **OpenCode (DeepSeek V4.1 Flash)** | Dane Jesimiell B. Rocil | A1/A2 acceptance fixes in `src/views/records.py`, regression tests and final evidence refresh | AI-assisted; Ruff, 156 pytest checks, 183 PostgreSQL checks and 3 new regression tests pass; Dane to confirm before submission |
 
 ### CS 319 disclosure
 
@@ -55,18 +57,24 @@ The eight IAS documents have not been written and must be student-written, not g
 | Check | Result |
 |---|---|
 | `ruff check .` | Pass |
-| `pytest -q` on the integrated branch | 153 passed, 27 skipped |
-| `bash tests/run_postgres.sh -q` | 180 passed; final run recorded in `docs/evidence/` |
+| `pytest -q` on the integrated branch | 156 passed, 27 skipped |
+| `bash tests/run_postgres.sh -q` | 183 passed; final run recorded in `docs/evidence/` |
 | Offline SQLite cycle | Checker creates/verifies, student submits, instructor approves/applies, audit verifies |
 | Instructor console | 16 headless tests; 360 px and 1280 px screenshots |
+| Developer acceptance | Linux source client and Chromium at 360/1280 on the SQLite demo; A1/A2 fixed on the branch; A3 packaged-client connection open; see `docs/evidence/developer-acceptance.md` |
 | Android package | `packages.yml` build + emulator launch passed; see `docs/evidence/android-package.txt` |
-| UAT | **Not executed** — no representative participants were available; `docs/testing/uat_results.md` records every task as not run |
+| UAT | **Not executed** — the disclosed simulation has no written approval yet and no participant outcomes; `docs/testing/uat_results.md` records every task as not run |
 
 ## 5. Limitations and honest status
 
-- Three-user UAT is not complete. The plan and result template are ready, but no participant
-  outcomes are claimed.
-- The eight IAS documents, RBAC gate check and recorded IAS demonstration are not complete.
+- UAT is not complete. The disclosed simulation still needs the CS 3110 instructor's written
+  approval and three real participants. No outcomes, times or consent are claimed.
+- The eight IAS documents are not written. `docs/policy_and_compliance.md` and
+  `docs/test_and_pentest_report.md` remain student-authored and AI-free; the acceptance work does
+  not substitute for them. The RBAC gate check and recorded IAS demonstration are also incomplete.
+- A1 (student request creation) and A2 (undo-dialog overflow) are fixed on the acceptance branch
+  with regression tests, but the packaged release has not been retested. A3 (packaged Linux client
+  connection) remains open for the release owner.
 - The CS 106 and CS 3110 recordings are not yet recorded.
 - The connected PostgreSQL profile still depends on the student-owned security gateway; the
   offline demo is the reproducible Path A profile.

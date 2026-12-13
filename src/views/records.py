@@ -21,6 +21,14 @@ class RecordViews:
         allowed = (row or {}).get("allowed_actions")
         return allowed is None or op in allowed
 
+    def _can_start_request(self):
+        """Starting a request is a workspace capability, not an incentive-row action.
+
+        The host lists only update/delete actions on an offer row. Requiring
+        ``request.create`` in that row would hide the control for every student.
+        """
+        return "request.create" in self.vm.capabilities
+
     def _button(self, label, action):
         return ft.OutlinedButton(label, on_click=action)
 
@@ -220,7 +228,7 @@ class RecordViews:
         p = self.ui.colors
         fixed = {"id": row["id"], "version": row.get("version")}
         buttons = []
-        if self._can("request.create", row):
+        if self._can_start_request():
             buttons.append(
                 self._button(
                     "Start request",
@@ -372,12 +380,21 @@ class RecordViews:
 
             def show(_, change=change):
                 label = change.get("label") or change.get("action") or "Recorded change"
-                external = ft.Checkbox(
-                    label="I have reversed any applied benefit in the external gradebook."
-                )
+                requires = bool(change.get("requires_external_reversal"))
+                external = ft.Checkbox(label="I corrected the external gradebook.")
+                dialog_controls = [text(label)]
+                if requires:
+                    dialog_controls.append(
+                        text(
+                            "Confirm any applied benefit was reversed in the external gradebook.",
+                            13,
+                            p.muted,
+                        )
+                    )
+                    dialog_controls.append(external)
 
                 async def run():
-                    if change.get("requires_external_reversal") and not external.value:
+                    if requires and not external.value:
                         raise ClientError("Confirm the external gradebook correction first.")
                     await self.vm.execute(
                         "change.undo",
@@ -387,7 +404,7 @@ class RecordViews:
                         },
                     )
 
-                self.ui.dialog("Undo change?", [text(label), external], run, "Undo")
+                self.ui.dialog("Undo change?", dialog_controls, run, "Undo")
 
             controls.append(
                 ft.OutlinedButton(
