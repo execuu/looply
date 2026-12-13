@@ -15,7 +15,20 @@ from views.shell import Shell
 
 
 async def main(page: ft.Page) -> None:
-    """Start the standalone Flet application."""
+    """Start the standalone Flet application, or run the packaged self-test."""
+    if os.getenv("LOOPLY_SELF_TEST") == "1":
+        try:
+            await self_test()
+        except Exception as exc:  # noqa: BLE001 -- CLI diagnostic must report the failure
+            print(
+                json.dumps(
+                    {"ok": False, "error": type(exc).__name__, "detail": str(exc)[:300]},
+                    sort_keys=True,
+                ),
+                flush=True,
+            )
+            os._exit(1)
+        os._exit(0)
     await start_workspace(page)
 
 
@@ -81,19 +94,20 @@ async def self_test() -> None:
                 "capabilities": workspace.get("capabilities"),
             }
         )
-    print(json.dumps(result, sort_keys=True))
+    print(json.dumps(result, sort_keys=True), flush=True)
 
 
 if __name__ == "__main__":
     if os.getenv("LOOPLY_SELF_TEST") == "1":
         try:
             asyncio.run(self_test())
-        except Exception as exc:  # CLI diagnostic must report the failure
+        except Exception as exc:
             print(
                 json.dumps(
                     {"ok": False, "error": type(exc).__name__, "detail": str(exc)[:300]},
                     sort_keys=True,
-                )
+                ),
+                flush=True,
             )
             raise SystemExit(1) from exc
     else:
