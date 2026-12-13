@@ -1,9 +1,11 @@
 """Asynchronous transport to the team-operated LOOPLY service."""
 
+import logging
 import re
 import ssl
 from urllib.parse import urlsplit
 
+import certifi
 import httpx
 
 
@@ -61,7 +63,7 @@ def classroom_trust(pem: str):
         probe.load_verify_locations(cadata=pem)
         if probe.cert_store_stats()["x509_ca"] != 1:
             raise ClientError("Choose a certificate authority (CA) certificate.")
-        context = httpx.create_ssl_context()
+        context = ssl.create_default_context(cafile=certifi.where())
         context.load_verify_locations(cadata=pem)
     except (ssl.SSLError, ValueError, UnicodeError) as exc:
         raise ClientError(message) from exc
@@ -113,6 +115,9 @@ class LooplyClient:
                     headers=headers,
                 )
         except httpx.RequestError as exc:
+            logging.getLogger("looply.ui").warning(
+                "Service request failed (%s).", type(exc).__name__
+            )
             raise response_error(
                 "Could not reach the server securely. Check the address, connection, and certificate."
             ) from exc
