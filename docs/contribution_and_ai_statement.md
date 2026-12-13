@@ -42,6 +42,7 @@ including the shared-device period. Each member can explain the feature they own
 | **OpenCode (DeepSeek V4.1 Flash)** | Dane Jesimiell B. Rocil | Instructor console view model/view, Incentives integration, headless tests, UAT plan and screenshots | Dane reviewed the code; 16 instructor-console tests; Ruff; 360/1280 px screenshots |
 | **OpenAI Codex** | Dane Jesimiell B. Rocil | Developer acceptance on the v1.0.0 release, D-3/D-7 evidence, requirements/test-case updates and acceptance review notes | Evidence and screenshots retained in `docs/evidence/developer-acceptance.md`; tests and trace check rerun |
 | **OpenCode (DeepSeek V4.1 Flash)** | Dane Jesimiell B. Rocil | A1/A2 acceptance fixes in `src/views/records.py`, regression tests and final evidence refresh | AI-assisted; Ruff, 156 pytest checks, 183 PostgreSQL checks and 3 new regression tests pass; Dane to confirm before submission |
+| **OpenCode (DeepSeek V4.1 Flash)** | Dane Jesimiell B. Rocil | Disclosed simulated UAT walkthrough after the instructor approved simulated applicants; evidence and UAT protocol updates | AI-operated API-level role simulation; recorded honestly as “Simulated UAT — not representative-user acceptance”; no human outcomes claimed |
 
 ### CS 319 disclosure
 
@@ -63,12 +64,13 @@ The eight IAS documents have not been written and must be student-written, not g
 | Instructor console | 16 headless tests; 360 px and 1280 px screenshots |
 | Developer acceptance | Linux source client and Chromium at 360/1280 on the SQLite demo; A1/A2 fixed on the branch; A3 packaged-client connection open; see `docs/evidence/developer-acceptance.md` |
 | Android package | `packages.yml` build + emulator launch passed; see `docs/evidence/android-package.txt` |
-| UAT | **Not executed** — the disclosed simulation has no written approval yet and no participant outcomes; `docs/testing/uat_results.md` records every task as not run |
+| UAT | **Simulated only** — the CS 3110 instructor approved simulated UAT; an AI-operated T1–T7 walkthrough is recorded in `docs/evidence/uat-simulation.txt`. No representative-user or human simulated-participant outcomes exist. |
 
 ## 5. Limitations and honest status
 
-- UAT is not complete. The disclosed simulation still needs the CS 3110 instructor's written
-  approval and three real participants. No outcomes, times or consent are claimed.
+- UAT is not complete. The CS 3110 instructor approved simulated UAT and an AI-operated
+  API-level walkthrough is recorded, but no human participants, consent, human comments or
+  representative-user outcomes are claimed.
 - The eight IAS documents are not written. `docs/policy_and_compliance.md` and
   `docs/test_and_pentest_report.md` remain student-authored and AI-free; the acceptance work does
   not substitute for them. The RBAC gate check and recorded IAS demonstration are also incomplete.

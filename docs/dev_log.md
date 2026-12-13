@@ -99,6 +99,14 @@ requirements and 38 cases; the strict release trace still reports 68 findings be
 statuses are honest partials and planned items. The acceptance evidence and release trace are
 under `docs/evidence/`.
 
+**Simulated UAT.** The CS 3110 instructor's class chat approved simulated UAT applicants. I ran a
+disclosed API-level simulation against the disposable SQLite demo and recorded T1–T7 in
+`docs/evidence/uat-simulation.txt`: two requests were approved/rejected/applied, both invalid
+actions returned 403, the applied transition was undone, the checker verified 3 bottles, the
+student submitted a 2-point request and the final balance was 17. The record states plainly that
+this was an AI-operated role simulation, not three human participants; the representative-user
+requirement remains open. No human consent, comments, times or outcomes are claimed.
+
 **What I learned.** Row-level `allowed_actions` describes what can be done to that row; creating a
 request is a workspace-level capability, so reusing the row whitelist for the offer button hid a
 core path. For the dialog, a long checkbox label does not wrap in the fixed-width shell; moving the
