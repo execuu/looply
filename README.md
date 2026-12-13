@@ -46,7 +46,7 @@ These are the access rules the offline demo gateway enforces. Only fictional rec
 
 ## Download and install
 
-Download the file for your device and `SHA256SUMS.txt` from the [v1.0.0 release](https://github.com/execuu/looply/releases/tag/v1.0.0). On Linux, run `sha256sum -c --ignore-missing SHA256SUMS.txt` from the download folder. On macOS, run `shasum -a 256 FILENAME` and compare the complete digest with the matching line. On Windows PowerShell use `Get-FileHash -Algorithm SHA256 .\looply-android.apk`. The [native package run](https://github.com/execuu/looply/actions/runs/48926194490) provides the build and device logs. The final course release is on the [Releases page](https://github.com/execuu/looply/releases).
+Download the file for your device and `SHA256SUMS.txt` from the [v1.0.2 release](https://github.com/execuu/looply/releases/tag/v1.0.2). On Linux, run `sha256sum -c --ignore-missing SHA256SUMS.txt` from the download folder. On macOS, run `shasum -a 256 FILENAME` and compare the complete digest with the matching line. On Windows PowerShell use `Get-FileHash -Algorithm SHA256 .\looply-android.apk`. The [native package run](https://github.com/execuu/looply/actions/runs/48926194490) provides the build and device logs. The final course release is on the [Releases page](https://github.com/execuu/looply/releases).
 
 - **Linux x86-64 desktop.** The native workflow targets Ubuntu 24.04 with a graphical session, GTK 3, libsecret and system graphics libraries. Extract `looply-linux-x64.tar.gz` into its own folder and run `./looply` there. Keep its accompanying directories together.
 - **Android.** Transfer the verified `looply-android.apk` to an Android 7.0 (API 24) or newer device, open it and follow the Android installer for that file. The package includes `arm64-v8a` and `x86_64`; 32-bit-only devices are not supported. Enter the classroom HTTPS origin in Settings to use connected functions.
@@ -204,9 +204,9 @@ python tools/trace_check.py docs/testing/requirements.csv docs/testing/test_case
 1. Run the three-user instructor UAT in `docs/testing/uat_plan.md`; fill `uat_results.md` with real outcomes. Do not claim acceptance before the sessions are held.
 2. Complete the CS 319 documents and RBAC gate evidence if the team submits the combined IAS project. The eight documents must be student-written.
 3. Record the CCCS 106 walkthrough, CS 3110 engineering video and, if attempted, the CS 319 demonstration. Add the Unlisted links in the post-tag README-only commit.
-4. Create the annotated `v1.0.0` and `ias-final` tags, publish the release packages and checksums, and upload the source ZIP and links to the classrooms. [Classroom links and assignments](docs/planning/delivery.md)
+4. Create the annotated `v1.0.2` and `ias-final` tags, publish the release packages and checksums, and upload the source ZIP and links to the classrooms. [Classroom links and assignments](docs/planning/delivery.md)
 
-**Definition of done.** A feature meets its fit criterion, handles invalid and stale input, passes headless tests and Ruff in CI, works at phone and desktop sizes, and has genuine review from a teammate. Use Conventional Commits and feature PRs. Record each tested change and its evidence. Final tags `v1.0.0` and `ias-final` must identify the same accepted commit. GitHub branch protection on `main` requires one approving review and the green `check` CI job under the normal merge workflow.
+**Definition of done.** A feature meets its fit criterion, handles invalid and stale input, passes headless tests and Ruff in CI, works at phone and desktop sizes, and has genuine review from a teammate. Use Conventional Commits and feature PRs. Record each tested change and its evidence. Final tags `v1.0.2` and `ias-final` must identify the same accepted commit. GitHub branch protection on `main` requires one approving review and the green `check` CI job under the normal merge workflow.
 
 ## Credits, disclosure and limitations
 

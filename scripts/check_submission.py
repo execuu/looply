@@ -53,7 +53,7 @@ def contents(archive):
 
 def check(directory):
     """Verify tag identity, packaged content, filenames and equality of the two uploads."""
-    tags = ("refs/tags/v1.0.0", "refs/tags/ias-final")
+    tags = ("refs/tags/v1.0.2", "refs/tags/ias-final")
     for tag in tags:
         if git("cat-file", "-t", tag) != "tag":
             raise ValueError(f"Use an annotated release tag: {tag}")
