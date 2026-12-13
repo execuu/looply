@@ -1,5 +1,9 @@
 # CCCS 106 — packaged-release walkthrough script
 
+> **Teleprompter version:** for the detailed shot-by-shot script with verbatim narration, use
+> [`cccs106_walkthrough_full_script.md`](cccs106_walkthrough_full_script.md). This file is the
+> one-page outline.
+
 **Target:** 12–15 minutes, one continuous take (cuts between sections are fine, not inside a
 transaction). **Source:** the published `v1.0.2` release, not the development checkout.
 **Presenters:** Martinez narrates; Gornal and Rocil take at least one section each so every member
