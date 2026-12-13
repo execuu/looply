@@ -12,6 +12,7 @@ def main() -> None:
         "--noconfirm", "--clean", "--onedir", "--name", "looply-host",
         "--paths", str(ROOT / "src"),
         "--collect-all", "flet_web", "--collect-all", "psycopg_binary",
+        "--collect-all", "cryptography", "--collect-all", "bcrypt",
         "--collect-submodules", "uvicorn", "--hidden-import", "websockets",
         "--hidden-import", "wsproto", "--hidden-import", "data.repositories",
         "--workpath", str(ROOT / "build" / "host"),

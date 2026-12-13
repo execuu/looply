@@ -1,58 +1,22 @@
-Application baseline: b0091e597ce0b169903e630b7530e1b4b47b952f
-Command: bandit -r src -f txt
-[main]	INFO	profile include tests: None
-[main]	INFO	profile exclude tests: None
-[main]	INFO	cli include tests: None
-[main]	INFO	cli exclude tests: None
-[main]	INFO	running on Python 3.12.16
-Run started:2026-12-12 07:41:27.551233+00:00
+Run started:2026-12-13 01:32:11.657899+00:00
 
 Test results:
->> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
-   Severity: Medium   Confidence: Medium
-   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
-   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
-   Location: src/data/sqlite_repository.py:119:12
-118	        row = self.connection.execute(
-119	            "SELECT * FROM " + table + " WHERE id = ?", (id,)
-120	        ).fetchone()
-
---------------------------------------------------
->> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
-   Severity: Medium   Confidence: Medium
-   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
-   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
-   Location: src/data/sqlite_repository.py:141:12
-140	        row = cursor.execute(
-141	            "UPDATE " + table + " SET " + assignments + ", version = version + 1 "
-142	            "WHERE id = ? RETURNING *",
-
---------------------------------------------------
->> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
-   Severity: Medium   Confidence: Medium
-   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
-   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
-   Location: src/data/sqlite_repository.py:193:12
-192	        rows = self.connection.execute(
-193	            "SELECT * FROM " + table + " WHERE " + " AND ".join(conditions)
-194	            + " ORDER BY id DESC",
-
---------------------------------------------------
+	No issues identified.
 
 Code scanned:
-	Total lines of code: 4524
+	Total lines of code: 4774
 	Total lines skipped (#nosec): 0
-	Total potential issues skipped due to specifically being disabled (e.g., #nosec BXXX): 0
+	Total potential issues skipped due to specifically being disabled (e.g., #nosec BXXX): 3
 
 Run metrics:
 	Total issues (by severity):
 		Undefined: 0
 		Low: 0
-		Medium: 3
+		Medium: 0
 		High: 0
 	Total issues (by confidence):
 		Undefined: 0
 		Low: 0
-		Medium: 3
+		Medium: 0
 		High: 0
 Files skipped (0):

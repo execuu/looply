@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from data.demo_db import SCHEMA_PATH, connect_demo, demo_database_path
+from data.demo_db import SCHEMA_PATH, SCHEMA_VERSION, connect_demo, demo_database_path
 
 EXPECTED_TABLES = {
     "student_profiles",
@@ -17,6 +17,7 @@ EXPECTED_TABLES = {
     "undo_changes",
     "create_receipts",
     "accounts",
+    "confidential_fields",
     "roles",
     "permissions",
     "account_roles",
@@ -36,7 +37,7 @@ def test_schema_creates_tables_and_checks_on_an_empty_file(tmp_path):
         for row in connection.execute("SELECT name FROM sqlite_master WHERE type='table'")
     }
     assert EXPECTED_TABLES <= names
-    assert connection.execute("PRAGMA user_version").fetchone()[0] == 1
+    assert connection.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION
     assert connection.execute("PRAGMA foreign_keys").fetchone()[0] == 1
 
     with pytest.raises(sqlite3.IntegrityError):
@@ -109,7 +110,7 @@ def test_connect_demo_initializes_once_and_enables_foreign_keys(tmp_path, monkey
 
     second = connect_demo()
     assert second.execute("PRAGMA foreign_keys").fetchone()[0] == 1
-    assert second.execute("PRAGMA user_version").fetchone()[0] == 1
+    assert second.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION
     assert second.execute(
         "SELECT count(*) FROM sqlite_master WHERE type='table' AND name='student_profiles'"
     ).fetchone()[0] == 1
