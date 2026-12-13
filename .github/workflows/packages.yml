@@ -139,7 +139,8 @@ jobs:
           desktop=$(find "$RUNNER_TEMP/looply-accept/desktop" -type f -iname looply -executable -print -quit)
           test -n "$desktop"
           export desktop
-          env -u PYTHONHOME -u PYTHONPATH PATH=/nonexistent \
+          xvfb-run -a -s '-screen 0 1280x900x24 +extension GLX' \
+            env -u PYTHONHOME -u PYTHONPATH PATH=/nonexistent \
             FLET_APP_STORAGE_DATA="$RUNNER_TEMP/looply-accept/desktopdata" \
             LOOPLY_SELF_TEST=1 LOOPLY_SERVER_URL=https://127.0.0.1:18765 \
             LOOPLY_CA_FILE="$cert" LOOPLY_SELF_TEST_USERNAME=leaf.student \
