@@ -176,7 +176,7 @@ python scripts/build_host.py
 
 [Official-template manuscript (working candidate)](docs/CS3110_Team2_Capstone_Manuscript.pdf) · [Editable Word file](docs/CS3110_Team2_Capstone_Manuscript.docx) · [Requirements](docs/testing/requirements.csv) · [Acceptance cases](docs/testing/test_cases.csv) · [Security design](docs/security_design.md) · [RBAC gate check](docs/rbac_gate_check.md) · [Open review issues](https://github.com/execuu/looply/issues?q=is%3Aissue+label%3Aself-review)
 
-The December 13 manuscript uses the updated template and reports the integrated security candidate (PR #26/#28). The reviewed security branch adds bcrypt, lockout, database permissions, HMAC audit, Fernet display-name encryption and backup; 196 automated tests passed. ViewModel/service branch coverage is 171/204 (83.8%), or 78% combined coverage across the security modules. Sixteen of 38 acceptance cases have recorded passes. The structural trace is clean; the strict trace lists 47 open diagnostics for the remaining classroom and IAS items. Dane’s UAT is a disclosed AI-operated simulation; no representative-user or human participant outcomes are claimed. The four remaining IAS documents are drafted under the 13 December approval and need team review. Individual reflections, actual effort and final review remain open. The instructor's written 13 December chat approval is recorded in [docs/approvals/ias-ai-approval-2026-12-13.md](docs/approvals/ias-ai-approval-2026-12-13.md). The existing gateway, this documentation and the four IAS drafts are AI-assisted and disclosed.
+The December 13 manuscript uses the updated template and reports the integrated security candidate (PR #26/#28). The reviewed security branch adds bcrypt, lockout, database permissions, HMAC audit, Fernet display-name encryption and backup; 196 automated tests passed. ViewModel/service branch coverage is 171/204 (83.8%), or 78% combined coverage across the security modules. Sixteen of 38 acceptance cases have recorded passes. The structural trace is clean; the strict trace lists 47 open diagnostics for the remaining classroom and IAS items. Dane’s UAT is a disclosed AI-operated simulation; no representative-user or human participant outcomes are claimed. The last four IAS documents were drafted under the 13 December approval and need team review. Individual reflections, actual effort and final review remain open. The instructor's written 13 December chat approval is recorded in [docs/approvals/ias-ai-approval-2026-12-13.md](docs/approvals/ias-ai-approval-2026-12-13.md). The existing gateway, this documentation and the four IAS drafts are AI-assisted and disclosed.
 
 [Architecture working files](docs/architecture/style_decision.md) · [Estimate and risk results](docs/planning/estimates_and_risks.md) · [Test summary](docs/testing/summary_report.md) · [Release decision](docs/release/release_plan.md)
 
@@ -191,6 +191,16 @@ python tools/check_layers.py src > docs/evidence/check_layers.txt
 python tools/trace_check.py docs/testing/requirements.csv docs/testing/test_cases.csv > docs/evidence/trace_check.txt
 ```
 
+## Recordings and demonstrations
+
+| Course | Recording | Status |
+| --- | --- | --- |
+| CCCS 106 | [App Dev walkthrough](https://www.youtube.com/watch?v=pbUV-thE-6g) | Link provided |
+| CS 3110 | Engineering video | To be added |
+| CS 319 | IAS recording | To be added |
+
+The classroom submission fields use these links. The CS 3110 and CS 319 links are added after those recordings are uploaded and their signed-out playback is checked.
+
 ## Team, Git workflow and next milestones
 
 | Owner | Feature branch | Work | Reviewer |
@@ -201,10 +211,10 @@ python tools/trace_check.py docs/testing/requirements.csv docs/testing/test_case
 
 [Shared-device Git setup and commands](docs/Shared_Device_Git.md). [Team delivery board](https://github.com/users/execuu/projects/1). The original development commits were made under `execuu-tech`. The grading repository and migration are under `execuu`. The preserved author fields show who made the original commits. On a shared device, use one clone and one SSH identity per actual contributor. In each member’s clone set `git config --local user.name` and `git config --local user.email` to their name and GitHub-verified email. Point its origin at the corresponding SSH host alias. Confirm the account with `ssh -T git@THE_ALIAS` and inspect `git var GIT_AUTHOR_IDENT` before a commit. Use a separate signed-in browser profile for each member's real review. Switching a GitHub CLI login alone does not switch Git authorship.
 
-1. Run the three-user instructor UAT in `docs/testing/uat_plan.md`; fill `uat_results.md` with real outcomes. Do not claim acceptance before the sessions are held.
-2. Complete the CS 319 documents and RBAC gate evidence if the team submits the combined IAS project. The eight documents must be student-written.
-3. Record the CCCS 106 walkthrough, CS 3110 engineering video and, if attempted, the CS 319 demonstration. Add the Unlisted links in the post-tag README-only commit.
-4. Create the annotated `v1.0.2` and `ias-final` tags, publish the release packages and checksums, and upload the source ZIP and links to the classrooms. [Classroom links and assignments](docs/planning/delivery.md)
+1. The recorded UAT is a disclosed AI-operated simulation approved for CS 3110; representative-user sessions remain outstanding. Do not claim representative-user acceptance before real sessions are held.
+2. The eight IAS documents and RBAC gate evidence are in the tagged source; each member must review and be able to explain the AI-assisted documents.
+3. The CCCS 106 walkthrough is linked in [Recordings and demonstrations](#recordings-and-demonstrations). Record the CS 3110 engineering video and the CS 319 IAS demonstration, then add their links in the README-only post-tag commit.
+4. Tags `v1.0.2` and `ias-final`, the release packages and the source ZIPs are published; upload the exact ZIPs and links to the classrooms and save the receipts. [Classroom links and assignments](docs/planning/delivery.md)
 
 **Definition of done.** A feature meets its fit criterion, handles invalid and stale input, passes headless tests and Ruff in CI, works at phone and desktop sizes, and has genuine review from a teammate. Use Conventional Commits and feature PRs. Record each tested change and its evidence. Final tags `v1.0.2` and `ias-final` must identify the same accepted commit. GitHub branch protection on `main` requires one approving review and the green `check` CI job under the normal merge workflow.
 
@@ -212,4 +222,4 @@ python tools/trace_check.py docs/testing/requirements.csv docs/testing/test_case
 
 [Project license](LICENSE) · [Dependency and asset credits](docs/THIRD_PARTY.md) · [Contribution and AI-use statement](docs/contribution_and_ai_statement.md) · [Instructor AI approval](docs/approvals/ias-ai-approval-2026-12-13.md). OpenAI Codex and OpenCode helped draft parts of the app, business database, tests, packaging, demo gateway, instructor console, security hardening, blueprint, manuscript draft and this README. The statement lists each tool, the member who used it and how the result was verified. Each student remains responsible for explaining their actual work.
 
-The offline demo supports signed-in checker, student, instructor, administrator and auditor transactions. The connected PostgreSQL profile still depends on the student-owned security module. The security design, RBAC gate check, eight IAS documents, restore drill, PT01–PT10 internal checks and the disclosed simulated UAT are present; representative-user UAT and all three recordings remain outstanding. The external peer exchange and the PT09 key-loader hardening remain open. The project does not update an LMS or a real student's grades.
+The offline demo supports signed-in checker, student, instructor, administrator and auditor transactions. The connected PostgreSQL profile still depends on the student-owned security module. The security design, RBAC gate check, eight IAS documents, restore drill, PT01–PT10 internal checks and the disclosed simulated UAT are present; representative-user UAT, the CS 3110 engineering video and the CS 319 IAS recording remain outstanding. The external peer exchange and the PT09 key-loader hardening remain open. The project does not update an LMS or a real student's grades.
