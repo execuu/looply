@@ -5,7 +5,7 @@ the tagged source archive; re-record from those artifacts, not from a developmen
 
 | Course | Target | Script | Presenters |
 |---|---|---|---|
-| CCCS 106 | 10–15 minutes, packaged release | [`cccs106_walkthrough.md`](cccs106_walkthrough.md) | All three; Martinez narrates |
+| CCCS 106 | 10–15 minutes, packaged release | [`cccs106_walkthrough_full_script.md`](cccs106_walkthrough_full_script.md) (verbatim) · [`cccs106_walkthrough.md`](cccs106_walkthrough.md) (outline) | All three; Martinez narrates |
 | CS 3110 | 10–15 minutes, engineering | [`cs3110_engineering_video.md`](cs3110_engineering_video.md) | All three; at least 3 minutes each |
 | CS 319 | About 25 minutes, IAS | [`cs319_ias_full_recording.md`](cs319_ias_full_recording.md) | All three, on camera |
 | CS 319 | Ronnith's 5–6 minute segment | [`ronnith_ias_segment.md`](ronnith_ias_segment.md) | Ronnith |
