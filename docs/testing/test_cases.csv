@@ -1,7 +1,7 @@
 test_id,requirement_id,verification_method,procedure_and_expected_result,execution_status,notes
-TC-001,REQ-F-001,Test,New synthetic registration cannot access protected data before activation.,Planned,
-TC-002,REQ-F-002,Test,One activation makes an approved synthetic student eligible to sign in.,Planned,
-TC-003,REQ-F-003,Test,Seed two students. Only the active student’s collections appear.,Planned,
+TC-001,REQ-F-001,Test,New synthetic registration cannot access protected data before activation.,Pass,SQLite registration was pending and login returned 403. See docs/evidence/sqlite-account-checks.txt.
+TC-002,REQ-F-002,Test,One activation makes an approved synthetic student eligible to sign in.,Pass,Administrator approved the pending account once. Login and opening its workspace succeeded. See docs/evidence/sqlite-account-checks.txt.
+TC-003,REQ-F-003,Test,Seed two students. Only the active student’s collections appear.,Pass,Leaf saw only its 20-bottle collection. Fern saw only its 5-bottle collection. See docs/evidence/sqlite-account-checks.txt.
 TC-004,REQ-F-004,Test,"A delivery of five saves one record; zero, negative and fractional quantities are refused.",Planned,
 TC-005,REQ-F-005,Test,"For five submitted bottles, zero and five are valid; six is rejected.",Pass,
 TC-006,REQ-F-006,Test,"At the pilot rate, verifying three accepted bottles twice credits three points total.",Pass,
@@ -33,7 +33,7 @@ TC-031,REQ-IF-002,Demonstration,"Linux desktop, native Android and dynamic brows
 TC-032,REQ-IF-003,Demonstration,"After one client saves, a second authorized client can reopen the record on the same dataset.",Planned,
 TC-033,REQ-DATA-001,Test,An invalid foreign key is refused; a referenced incentive can be archived without record loss.,Pass,
 TC-034,REQ-CON-001,Inspection,Inspect all seeded records and screenshots before release; only synthetic identities and marks appear.,Planned,
-TC-035,REQ-SEC-001,Test,"The next protected call after logout, expiry or deactivation is denied.",Planned,
-TC-036,REQ-SEC-002,Test,"Every role-permission pair has a result, including protected direct-call denials.",Planned,
-TC-037,REQ-SEC-003,Test,A permitted display masks the synthetic identifier as specified by the team; persisted value is protected.,Planned,
-TC-038,REQ-SEC-004,Test,Each demonstration event can be located by actor and event ID; read-only audit access is checked.,Planned,
+TC-035,REQ-SEC-001,Test,"The next protected call after logout, expiry or deactivation is denied.",Pass,Gateway tests cover logout and expiry. An active SQLite session received 401 on its next request after deactivation. See docs/evidence/sqlite-account-checks.txt.
+TC-036,REQ-SEC-002,Test,"Every role-permission pair has a result, including protected direct-call denials.",Partial,Five-role matrix and direct denials checked. The SQLite seed has no permission grants and the service uses static permissions. See docs/evidence/sqlite-account-checks.txt.
+TC-037,REQ-SEC-003,Test,A permitted display masks the synthetic identifier as specified by the team; persisted value is protected.,Unmet,Implementation inspection found no Fernet-protected confidential field or corresponding masked display. See docs/evidence/sqlite-account-checks.txt.
+TC-038,REQ-SEC-004,Test,Each demonstration event can be located by actor and event ID; read-only audit access is checked.,Fail,Auditor could identify an allowed role change by actor and event ID. Rejected operations produced no denial events. The chain uses unkeyed SHA-256. See docs/evidence/sqlite-account-checks.txt.
