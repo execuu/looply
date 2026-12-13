@@ -161,6 +161,13 @@ class DemoGateway:
         """Check one operation against the database-backed permission union."""
         return operation in self._capabilities(roles, store)
 
+    def _audit_denial(self, actor_id, action, object_name, outcome):
+        """Record a refused action without letting an audit failure mask the refusal."""
+        try:
+            self._append_audit(actor_id, action, object_name, outcome)
+        except Exception as exc:  # noqa: BLE001 -- the denial remains the primary result
+            LOGGER.warning("Audit denial could not be recorded (%s).", type(exc).__name__)
+
     def _accounts(self):
         store = self._repo(None)
         rows = self._method(store, "list_accounts")()
@@ -293,8 +300,10 @@ class DemoGateway:
             failures += 1
             if failures >= LOGIN_MAX_FAILURES:
                 self._login_failures[username] = (failures, now + LOGIN_LOCKOUT_SECONDS)
+                self._audit_denial("anonymous", "session.login", username or "unknown", "locked")
                 raise ServiceFailure(429, "Too many failed attempts. Try again later.")
             self._login_failures[username] = (failures, 0.0)
+            self._audit_denial("anonymous", "session.login", username or "unknown", "denied")
             raise ServiceFailure(401, "The username or password was not accepted.")
         if _status(account) not in ACTIVE:
             raise ServiceFailure(403, "This account is not active yet.")
@@ -496,7 +505,9 @@ class DemoGateway:
             raise ServiceFailure(400, str(exc)) from exc
         except ValueError as exc:
             raise ServiceFailure(422, str(exc)) from exc
-        except ServiceFailure:
+        except ServiceFailure as exc:
+            if exc.status in {401, 403, 409, 422}:
+                self._audit_denial(account_id, operation, str(fields.get("id") or operation), "denied")
             raise
         except Exception as exc:
             LOGGER.exception("Gateway command failed (%s)", type(exc).__name__)

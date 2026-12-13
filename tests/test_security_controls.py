@@ -176,6 +176,10 @@ def test_login_locks_after_five_failures():
     with pytest.raises(ServiceFailure) as error:
         service.login({"username": "admin", "password": PASSWORD})
     assert error.value.status == 429
+    assert any(
+        row["action"] == "session.login" and row["outcome"] in {"denied", "locked"}
+        for row in store.audit
+    )
 
 
 def test_permissions_are_read_from_the_database(tmp_path, monkeypatch):
@@ -268,6 +272,10 @@ def test_invalid_token_and_privileged_command_are_rejected():
             {"id": admin, "reauth_password": PASSWORD},
         )
     assert error.value.status == 403
+    assert any(
+        row["action"] == "account.approve" and row["outcome"] == "denied"
+        for row in store.audit
+    )
 
 
 def test_hmac_chain_detects_tampering(tmp_path, monkeypatch):
