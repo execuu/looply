@@ -43,31 +43,26 @@ def verify_rows(rows: Iterable[dict], key: bytes | None = None) -> tuple[bool, i
     previous = ""
     checked = 0
     for row in ordered:
-        entry = row.get("entry_hash")
-        if not entry:
-            continue
-        entry_text = str(entry)
-        if entry_text.startswith("hmac-sha256:"):
-            expected = chain_hash(
-                previous,
-                row.get("actor_id") or row.get("actor") or "",
-                row.get("action") or "",
-                row.get("object") or row.get("object_name") or "",
-                row.get("outcome") or "",
-                row.get("at") or row.get("timestamp") or "",
-                key,
-            )
-        else:
-            expected = chain_hash(
-                previous,
-                row.get("actor_id") or row.get("actor") or "",
-                row.get("action") or "",
-                row.get("object") or row.get("object_name") or "",
-                row.get("outcome") or "",
-                row.get("at") or row.get("timestamp") or "",
-                None,
-            )
-        if entry_text != expected:
+        entry_text = str(row.get("entry_hash") or "")
+        if not entry_text:
+            return False, checked
+        if str(row.get("prev_hash") or "") not in {"", previous}:
+            return False, checked
+        keyed = entry_text.startswith("hmac-sha256:")
+        if key is not None and not keyed:
+            return False, checked
+        if key is None and keyed:
+            return False, checked
+        expected = chain_hash(
+            previous,
+            row.get("actor_id") or row.get("actor") or "",
+            row.get("action") or "",
+            row.get("object") or row.get("object_name") or "",
+            row.get("outcome") or "",
+            row.get("at") or row.get("timestamp") or "",
+            key,
+        )
+        if not hmac.compare_digest(entry_text, expected):
             return False, checked
         previous = entry_text
         checked += 1
