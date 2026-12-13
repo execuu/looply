@@ -7,7 +7,7 @@ Use Python 3.12, the pinned dependencies and synthetic fixtures. Enter the autom
 | At least 15 passing automated tests, no failures | 180 passed on the disposable database suite. Ruff clean. | Met locally |
 | At least 80% of ViewModel/service branch outcomes executed | 171/204 = 83.8%. Including src/security gives 317/444 = 71.4%. | Met for specified directories |
 | No forbidden imports or broken trace links | 27 files, zero layer violations. 38 requirement–case pairs, zero structural errors. | Met |
-| Complete acceptance or justified deferrals | Nine recorded passes. Strict release trace reports 68 diagnostics. | Open |
+| Complete acceptance or justified deferrals | Sixteen recorded passes. Strict release trace reports 47 diagnostics. | Open |
 | Three participants complete UAT, with attributable observations | Zero participant sessions recorded. | Open |
 | Classroom access across clients | Packaged emulator launch is documented. Full signed-in classroom HTTPS acceptance is outstanding. | Open |
 

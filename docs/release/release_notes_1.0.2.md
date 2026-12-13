@@ -41,11 +41,14 @@ and the desktop Settings origin/CA fields. Only synthetic records are used.
 - Layer check: 0 violations. Structural trace: 38 requirements, 38 cases, 0 errors.
 - Restore drill: balance 21/21, five accounts, encrypted display recovered, HMAC audit valid.
 - Bandit: 0 findings; pip-audit: no known vulnerabilities.
-- The packaged Linux self-test verifies HTTPS, CA trust, sign-in and workspace without Python.
+- The packaged Linux self-test verifies HTTPS, CA trust, sign-in and workspace without Python. The
+  13 December package run passed end to end; evidence is in
+  `docs/evidence/packaged-linux-self-test.txt`.
 
 ## Known limitations
 
-- The classroom-CA path on the downloaded Linux binary still needs the manual A3 retest.
+- The automated packaged self-test passes; the human Settings-CA walkthrough on the final
+  downloaded Linux binary remains the team's acceptance step before recording.
 - The key loader still needs fail-closed hardening for an existing store with a missing key.
 - The external peer exchange is awaiting the assigned team.
 - The three course recordings are the members' own and are not generated here.

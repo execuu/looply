@@ -137,3 +137,26 @@ in the risk/BIA/test documents.
 **AI assistance.** These drafts were prepared with AI assistance under the instructor's 13 December
 approval. The named owners must review them, confirm the code references, and be able to explain
 the content in the IAS recording.
+
+## Team 2 — 13 December 2026 · release packaging
+
+**Built.** Closed A3's packaging causes on `fix/packaged-client-a3` (PR #30). The trusted host now
+bundles the student security gateway, the SQLite demo schema and the data/services modules, so the
+packaged host reports accounts available. The packaged desktop self-test writes its JSON result
+through `LOOPLY_SELF_TEST_OUTPUT` because Flet redirects stdout in the frozen runtime, and the Linux
+job runs it under Xvfb before the workspace smoke test. The workflow also starts the host with the
+fictional demo profile so the self-test can sign in.
+
+**Verification.** The 13 December package run
+([49102752150](https://github.com/execuu/looply/actions/runs/49102752150)) passed both targets:
+health showed `accounts_available: true`; the packaged client returned `ok: true` with an account
+ID and student capabilities through the HTTPS/CA/sign-in/workspace path; the desktop screenshot
+showed the LOOPLY workspace; the APK built, installed and launched. Evidence is in
+`docs/evidence/packaged-linux-self-test.txt`. `ruff check .` is clean; 196 PostgreSQL-backed tests
+and 169 headless tests pass; coverage is 171/204 (83.8%) for services/viewmodels; layer check 0
+violations; structural trace 0 errors; release trace 47 diagnostics.
+
+**Still open.** The team must perform the human Settings-CA walkthrough on the final downloaded
+binary, record the three course videos and upload them. PT09 key-loader fail-closed hardening and
+the external peer exchange remain open. The A3 packaging work was AI-assisted under the 13 December
+approval; the team reviewed the run and must be able to explain the fix.

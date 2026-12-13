@@ -4,11 +4,11 @@
 
 - Hardened the trusted demo gateway with bcrypt password hashes, five-attempt login lockout, generic failures, database-backed role/permission enforcement, an HMAC-SHA256 audit chain, denial audit events, Fernet display-name encryption and masked display.
 - Added the offline backup/restore drill for the database plus audit and field keys; restored a populated demo with the balance, accounts, encrypted display name and audit chain intact.
-- Fixed the student request-entry control and the undo-dialog overflow; added the packaged Linux self-test for the HTTPS/CA/sign-in/workspace path.
+- Fixed the student request-entry control and the undo-dialog overflow; added the packaged Linux self-test for the HTTPS/CA/sign-in/workspace path. The packaged host now bundles the security gateway and SQLite demo schema, and the desktop self-test records its result through a file so the packaged runtime cannot lose it. The 13 December package run passed health, CA trust, sign-in, workspace and the APK install/launch check.
 - Completed the IAS evidence package: security design, RBAC gate check, threat model/risk register, BIA/recovery plan, policy/compliance mapping and test/pentest report.
 - Added the disclosed simulated UAT record and the 13 December AI-use approval; no representative-user outcomes are claimed.
 - Refreshed the CS 3110 manuscript, architecture/planning/testing working files, four evidence reports and release documentation.
-- Remaining limitations: A3 classroom-CA retest on the downloaded binary, key-loader fail-closed hardening, the external peer exchange and the three recordings.
+- Remaining limitations: the manual Settings-CA walkthrough on the downloaded release binary, key-loader fail-closed hardening, the external peer exchange and the three recordings.
 
 ## 1.0.0 · 12 December 2026
 
