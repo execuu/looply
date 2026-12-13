@@ -1,7 +1,10 @@
 """Entry point for the LOOPLY desktop, Android, and browser interfaces."""
 
+import asyncio
+import json
 import logging
 import os
+from pathlib import Path
 
 import flet as ft
 
@@ -56,5 +59,42 @@ async def start_workspace(page: ft.Page, hosted_client: LooplyClient | None = No
     await vm.check_host()
 
 
+async def self_test() -> None:
+    """Verify the packaged network stack and optional CA without opening a window."""
+    start_logging()
+    origin = os.getenv("LOOPLY_SERVER_URL", "").strip()
+    ca_file = os.getenv("LOOPLY_CA_FILE", "").strip()
+    client = LooplyClient(origin)
+    if ca_file:
+        client.configure(origin, Path(ca_file).read_text(encoding="utf-8"))
+    health = await client.send("GET", "/api/health")
+    result = {"ok": True, "health": health}
+    username = os.getenv("LOOPLY_SELF_TEST_USERNAME", "").strip()
+    password = os.getenv("LOOPLY_SELF_TEST_PASSWORD", "")
+    if username:
+        login = await client.send("POST", "/api/login", {"username": username, "password": password})
+        token = login.get("token") or login.get("access_token")
+        workspace = await client.send("GET", "/api/workspace", credential=str(token or ""))
+        result.update(
+            {
+                "account_id": workspace.get("account_id"),
+                "capabilities": workspace.get("capabilities"),
+            }
+        )
+    print(json.dumps(result, sort_keys=True))
+
+
 if __name__ == "__main__":
-    ft.run(main)
+    if os.getenv("LOOPLY_SELF_TEST") == "1":
+        try:
+            asyncio.run(self_test())
+        except Exception as exc:  # CLI diagnostic must report the failure
+            print(
+                json.dumps(
+                    {"ok": False, "error": type(exc).__name__, "detail": str(exc)[:300]},
+                    sort_keys=True,
+                )
+            )
+            raise SystemExit(1) from exc
+    else:
+        ft.run(main)

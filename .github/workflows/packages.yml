@@ -126,7 +126,10 @@ jobs:
           key="$RUNNER_TEMP/looply-accept/key.pem"
           openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=localhost -addext subjectAltName=DNS:localhost,IP:127.0.0.1 -keyout "$key" -out "$cert" 2>/dev/null
           export SSL_CERT_FILE="$cert"
-          env -u PYTHONHOME -u PYTHONPATH PATH=/nonexistent "$host" --port 18765 --certfile "$cert" --keyfile "$key" > evidence/host.log 2>&1 &
+          env -u PYTHONHOME -u PYTHONPATH PATH=/nonexistent \
+            FLET_APP_STORAGE_DATA="$RUNNER_TEMP/looply-accept/hostdata" \
+            LOOPLY_DEMO=1 LOOPLY_DEMO_PASSWORD=fictional-demo-only \
+            "$host" --port 18765 --certfile "$cert" --keyfile "$key" > evidence/host.log 2>&1 &
           host_pid=$!
           trap 'kill "$host_pid" 2>/dev/null || true' EXIT
           curl --cacert "$cert" -fsS --retry 30 --retry-connrefused --retry-delay 1 https://127.0.0.1:18765/api/health -o evidence/host-health.json
@@ -136,6 +139,13 @@ jobs:
           desktop=$(find "$RUNNER_TEMP/looply-accept/desktop" -type f -iname looply -executable -print -quit)
           test -n "$desktop"
           export desktop
+          env -u PYTHONHOME -u PYTHONPATH PATH=/nonexistent \
+            FLET_APP_STORAGE_DATA="$RUNNER_TEMP/looply-accept/desktopdata" \
+            LOOPLY_SELF_TEST=1 LOOPLY_SERVER_URL=https://127.0.0.1:18765 \
+            LOOPLY_CA_FILE="$cert" LOOPLY_SELF_TEST_USERNAME=leaf.student \
+            LOOPLY_SELF_TEST_PASSWORD=fictional-demo-only \
+            "$desktop" > evidence/desktop-self-test.json
+          grep -q '"ok": true' evidence/desktop-self-test.json
           xvfb-run -a -s '-screen 0 1280x900x24 +extension GLX' bash -euo pipefail <<'SMOKE'
           env -u PYTHONHOME -u PYTHONPATH PATH=/nonexistent LOOPLY_SERVER_URL=https://127.0.0.1:18765 "$desktop" > evidence/linux-desktop.log 2>&1 &
           app_pid=$!
